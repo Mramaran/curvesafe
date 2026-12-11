@@ -1,0 +1,8 @@
+sl_no,district_2016,location_name,location,reason,fatalities_2013_15,grievous_2013_15,simple_2013_15,geocode_query,geocode_note
+12,Coimbatore,Acc colony,Acc colony,Acute curve,8,15,6,"Madukkarai, Coimbatore, Tamil Nadu, India","approximate: ACC Colony not in OSM geocoder, Madukkarai town centre used"
+32,Nagapattinam,Achalpuram bazzar,Achalpuram,Due to continous 'S' Curve,10,16,37,"Achalpuram, Tamil Nadu, India",
+33,Nagapattinam,Pp nallur,Pachaiperumanallur,Due to continous 'S' Curve,6,0,28,"Pachaiperumanallur, Tamil Nadu, India",not found by OSM geocoder
+34,Nagapattinam,Vaitheswarankoil,Vaitheeswarankoil,Due to Sharp Curve,6,2,32,"Vaitheeswarankoil, Mayiladuthurai, Tamil Nadu, India",disambiguated to Mayiladuthurai (a same-named place near Chennai is returned otherwise)
+66,Vellore,Gajalnaiyakanpatti,Gajalnayakanpatti,Acute Curve,9,0,19,"Gajalnaickanpatti, Tamil Nadu, India",
+68,Vellore,Arcot to cheyyar road eswaran koil road,Muppathuvetti,"Sharp Curve, Junction",7,2,13,"Muppathuvetti, Tamil Nadu, India",not found by OSM geocoder
+73,Vellore,S.kodiyur,,Acute Curve,5,0,18,"Kodiyur, Tirupattur, Tamil Nadu, India","geocoded as Kodiyur, Tirupattur"

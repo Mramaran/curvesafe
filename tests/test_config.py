@@ -8,7 +8,10 @@ from tests.conftest import ROOT
 def test_load_shipped_config():
     cfg = load_config(ROOT / "config.yaml")
     assert cfg["safe_speed"]["f"]["value"] == 0.15
-    assert cfg["place"] is None
+    limits = cfg["approach_speed"]["legal_limits_kmh"]
+    assert limits["verified"] is True
+    assert limits["car"] == {"highway": 100, "other": 70}     # MoRTH S.O. 1522(E), 2018
+    assert limits["bus"] == {"highway": 90, "other": 60}
 
 
 def test_unknown_terrain_raises_config_error(tmp_path):

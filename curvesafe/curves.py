@@ -109,3 +109,36 @@ def confidence(n_vertices: int, fit_rms_m: float) -> str:
     if n_vertices >= 4 and fit_rms_m <= 5.0:
         return "medium"
     return "low"
+
+
+CURVE_COLUMNS = ["curve_id", "osm_way_id", "highway", "radius_m", "radius_3pt_m", "deflection_deg",
+                 "direction", "length_m", "n_vertices", "fit_rms_m", "confidence", "geometry"]
+
+
+def extract_curves(edges, cfg: dict):
+    """Detect and fit every curve on projected road edges. Returns a GeoDataFrame (same CRS).
+
+    The circle is fitted on the turning vertices only; the straight's far tangent vertex can be
+    hundreds of metres away and would distort the radius. With fewer than 3 turning vertices the
+    tangent vertices are included (an exact 3-point circle, which `confidence` marks low).
+    The curve geometry is the set of fitted points.
+    """
+    import geopandas as gpd
+    from shapely.geometry import LineString
+
+    p = cfg["curves"]
+    rows = []
+    for edge in edges.sort_values("osm_way_id", kind="stable").itertuples():
+        xy = np.asarray(edge.geometry.coords, dtype=float)[:, :2]
+        for s, e, defl in segment_curves(xy, p["turn_min_deg"], p["gap_max_m"], p["deflection_min_deg"]):
+            pts = xy[s + 1:e] if e - s - 1 >= 3 else xy[s:e + 1]
+            _, _, radius, rms = fit_circle_kasa(pts)
+            line = LineString(pts)
+            rows.append({"osm_way_id": edge.osm_way_id, "highway": edge.highway,
+                         "radius_m": radius, "radius_3pt_m": min_three_point_radius(pts),
+                         "deflection_deg": abs(defl), "direction": "L" if defl > 0 else "R",
+                         "length_m": line.length, "n_vertices": len(pts), "fit_rms_m": rms,
+                         "confidence": confidence(len(pts), rms), "geometry": line})
+    for k, row in enumerate(rows, start=1):
+        row["curve_id"] = f"C{k:04d}"
+    return gpd.GeoDataFrame(rows, columns=CURVE_COLUMNS, geometry="geometry", crs=edges.crs)

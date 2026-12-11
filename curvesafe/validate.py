@@ -19,6 +19,10 @@ LIMITATIONS = [
     "One logged drive is one driver's speed, not V85; measured speeds are medians over few passes.",
     "Undriven (modelled) curves on the same road class share one approach speed, so they are in effect ranked by radius.",
     "Curves are split at OSM edge boundaries (junctions).",
+    "Undriven curves' approach speed is capped by the straight before them (v = sqrt(v0² + 2aL)); the "
+    "acceleration and junction-exit speed are CurveSafe assumptions, not measured.",
+    "Bends tighter than the tight-corner radius (config) are treated as junction-type corners for site review "
+    "and are not given a sign tier; that cut-off is a CurveSafe assumption.",
     "Kasa circle fit underestimates tight radii on noisy vertices (synthetic test: about -7% at R = 50 m with 2 m noise), which flags those curves slightly more severe.",
 ]
 

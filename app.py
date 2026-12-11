@@ -21,7 +21,7 @@ OUT = Path(os.environ.get("CURVESAFE_OUTPUTS", "outputs"))
 TIER_COLOURS = {0: "#9e9e9e", 1: "#f2c200", 2: "#f57c00", 3: "#d32f2f", 4: "#7b0000"}
 ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 POPUP_FIELDS = ["curve_id", "rank", "treatment", "radius_m", "v_safe_low", "v_safe_high", "speed_in",
-                "speed_source", "gap_kmh", "overspeed_kmh", "confidence", "n_vertices", "highway"]
+                "speed_source", "gap_kmh", "overspeed_kmh", "confidence", "n_vertices", "tight_corner", "highway"]
 
 st.set_page_config(page_title="CurveSafe", layout="wide")
 st.title("CurveSafe — rural curve speed audit")
@@ -101,8 +101,11 @@ with tab_rank:
     confs = cols[1].multiselect("Confidence", ["high", "medium", "low"], default=["high", "medium", "low"])
     srcs = cols[2].multiselect("Speed source", ["measured", "modelled"], default=["measured", "modelled"])
     view = ranking[ranking["tier"].isin(tiers) & ranking["confidence"].isin(confs) & ranking["speed_source"].isin(srcs)]
+    if "tight_corner" in view.columns and st.checkbox("Hide tight corners (junction-type, site review)", value=True):
+        view = view[~view["tight_corner"].astype(bool)]
     shown = ["rank", "curve_id", "treatment", "tier", "gap_kmh", "radius_m", "v_safe_low", "v_safe_high", "speed_in",
-             "speed_source", "overspeed_kmh", "confidence", "n_vertices", "highway", "osm_way_id", "lat", "lon"]
+             "speed_source", "speed_provenance", "overspeed_kmh", "confidence", "n_vertices", "tangent_before_m",
+             "tangent_after_m", "highway", "osm_way_id", "lat", "lon"]
     st.dataframe(view[[c for c in shown if c in view.columns]].round(1), width="stretch", hide_index=True)
     st.download_button("Download work order (CSV)", view.to_csv(index=False).encode(), "curvesafe_work_order.csv",
                        "text/csv")

@@ -13,6 +13,11 @@ approach_speed:
   legal_limits_kmh: {car: {highway: null, other: null}, bus: {highway: null, other: null},
                      source: "MoRTH S.O. 1522(E) 2018 — copy from PDF", verified: false}
   osm_to_category: {primary: highway, trunk: highway, default: other, verified: false}
+  # Undriven curves: approach speed is also capped by what a vehicle can reach on the straight
+  # before the curve, v = sqrt(v0^2 + 2*a*L), starting from a junction or the previous curve's safe speed.
+  junction_speed_kmh: {value: 20, source: "CurveSafe assumption, not from a standard", verified: false}
+  acceleration_ms2: {value: 1.0, source: "CurveSafe assumption, not from a standard", verified: false}
+tight_corner_radius_m: {value: 15, source: "CurveSafe assumption: below this radius a bend is treated as a junction-type corner, reviewed on site, not given a sign tier", verified: false}
 drive:
   max_accuracy_m: 15
   max_speed_jump_kmh_per_s: 15

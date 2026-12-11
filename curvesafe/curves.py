@@ -130,7 +130,8 @@ def _with_clipped_tangents(xy: np.ndarray, s: int, e: int) -> np.ndarray:
 
 
 CURVE_COLUMNS = ["curve_id", "osm_way_id", "highway", "radius_m", "radius_3pt_m", "deflection_deg",
-                 "direction", "length_m", "n_vertices", "fit_rms_m", "confidence", "geometry"]
+                 "direction", "length_m", "n_vertices", "fit_rms_m", "confidence", "tangent_before_m",
+                 "prev_curve_id", "tangent_after_m", "next_curve_id", "geometry"]
 
 
 def extract_curves(edges, cfg: dict):
@@ -150,8 +151,17 @@ def extract_curves(edges, cfg: dict):
     rows = []
     for edge in edges.sort_values("osm_way_id", kind="stable").itertuples():
         xy = np.asarray(edge.geometry.coords, dtype=float)[:, :2]
-        for s, e, defl in segment_curves(xy, p["turn_min_deg"], p["gap_max_m"], p["deflection_min_deg"],
-                                         p.get("max_chord_m", 60.0)):
+        cum = _cumdist(xy)
+        segs = segment_curves(xy, p["turn_min_deg"], p["gap_max_m"], p["deflection_min_deg"],
+                              p.get("max_chord_m", 60.0))
+        first_row = len(rows)
+        for k, (s, e, defl) in enumerate(segs):
+            # Straight length on each side, measured along the edge to the neighbouring curve on this
+            # edge or to the edge end (a junction or dead end, since osmnx simplifies through-nodes).
+            before = cum[s + 1] - (cum[segs[k - 1][1] - 1] if k > 0 else 0.0)
+            after = (cum[segs[k + 1][0] + 1] if k + 1 < len(segs) else cum[-1]) - cum[e - 1]
+            prev_row = first_row + k - 1 if k > 0 else None
+            next_row = first_row + k + 1 if k + 1 < len(segs) else None
             turning = xy[s + 1:e]
             sparse = len(turning) < 3
             pts = _with_clipped_tangents(xy, s, e) if sparse else turning
@@ -162,7 +172,14 @@ def extract_curves(edges, cfg: dict):
                          "deflection_deg": abs(defl), "direction": "L" if defl > 0 else "R",
                          "length_m": line.length, "n_vertices": len(turning), "fit_rms_m": rms,
                          "confidence": "low" if sparse else confidence(len(turning), rms),
+                         "tangent_before_m": float(before), "_prev": prev_row,
+                         "tangent_after_m": float(after), "_next": next_row,
                          "geometry": line})
     for k, row in enumerate(rows, start=1):
         row["curve_id"] = f"C{k:04d}"
+    ids = [row["curve_id"] for row in rows]
+    for row in rows:
+        prev_row, next_row = row.pop("_prev"), row.pop("_next")
+        row["prev_curve_id"] = ids[prev_row] if prev_row is not None else None
+        row["next_curve_id"] = ids[next_row] if next_row is not None else None
     return gpd.GeoDataFrame(rows, columns=CURVE_COLUMNS, geometry="geometry", crs=edges.crs)

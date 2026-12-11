@@ -242,6 +242,24 @@ There is one end-to-end smoke test on a small cached sample of the graph.
 2. The drive replay tab: show a static screenshot sequence instead.
 3. The real drive itself: rank on modelled speed only, and say so.
 
+### 5.7 Change after the first real-data run (11 Dec 2026, approved by the user)
+
+**The problem.** A run on real OSM data for Thiruporur showed village corners of 3–6 m radius filling tier 4. The cause was the flat modelled approach speed of 69.7 km/h.
+
+**What changed:**
+- **Approach speed is capped by the straight before the curve.**
+  - For undriven curves, the approach speed is also capped by v = √(v₀² + 2aL), where L is the straight length on each side.
+  - v₀ is the neighbouring curve's `v_safe_high`, or `junction_speed_kmh` (20) when the straight starts at an edge end.
+  - a = `acceleration_ms2` (1.0).
+  - The faster of the two directions is used.
+  - Both values are CurveSafe assumptions, marked `verified: false` in `config.yaml`.
+- **Bends tighter than `tight_corner_radius_m` (15 m, an assumption) are treated as junction-type corners.**
+  - They get tier 0 and a "site review" treatment, and they rank after all curves.
+  - Their gap is still reported.
+- **New curve fields:** `tangent_before_m`, `tangent_after_m`, `prev_curve_id`, `next_curve_id`, `tight_corner`.
+
+The spec's §5.2 sentence "Low-confidence curves are kept but ranked after the others" is superseded by the approved rule that confidence only breaks ties.
+
 ## 6. What is decided and what is left to the builder
 
 **Decided**

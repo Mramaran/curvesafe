@@ -26,6 +26,14 @@ def v85_tottadi(radius_m: float) -> float:
     return 78.5 - 215.19 / math.sqrt(radius_m)
 
 
+def reachable_speed(straight_m: float, start_kmh: float, accel_ms2: float) -> float:
+    """Speed (km/h) after accelerating at accel_ms2 over straight_m from start_kmh: sqrt(v0² + 2aL)."""
+    if math.isinf(straight_m):
+        return math.inf
+    v0 = start_kmh / 3.6
+    return math.sqrt(v0 * v0 + 2.0 * accel_ms2 * max(straight_m, 0.0)) * 3.6
+
+
 def expected_approach_speed(highway: str, cfg: dict) -> tuple[float, str]:
     """Modelled approach speed for an undriven curve: min(legal limit, Tottadi tangent V85).
 

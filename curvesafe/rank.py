@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from curvesafe.safe_speed import expected_approach_speed, safe_band
+from curvesafe.safe_speed import expected_approach_speed, reachable_speed, safe_band
 
 # Tiers after MUTCD 11th ed. Table 2C-4, approach-to-advisory speed drop converted to km/h.
 TREATMENTS = {0: "None", 1: "Warning sign", 2: "Warning sign + advisory speed plate",
@@ -32,17 +32,37 @@ def rank_curves(curves, traversals: pd.DataFrame, cfg: dict):
                                           any_night=("is_night", "any"))
                 if len(tr) else pd.DataFrame(columns=["v_approach", "v_curve", "n_traversals", "any_night"]))
 
+    ap = cfg["approach_speed"]
+    junction_kmh, accel = ap["junction_speed_kmh"]["value"], ap["acceleration_ms2"]["value"]
+    v_high = dict(zip(out["curve_id"], out["v_safe_high"]))
+
+    def reach(straight, neighbour):
+        """Speed reachable on one approach: from the neighbouring curve's safe speed, or a junction."""
+        straight = math.inf if straight is None or pd.isna(straight) else float(straight)
+        has_neighbour = neighbour is not None and not pd.isna(neighbour)
+        start = v_high[neighbour] if has_neighbour else junction_kmh
+        return reachable_speed(straight, start, accel), straight, ("previous curve" if has_neighbour else "junction")
+
     speed_in, source, provenance = [], [], []
-    for cid, highway in zip(out["curve_id"], out["highway"]):
+    for row in out.itertuples():
+        cid = row.curve_id
         if cid in by_curve.index:
             speed_in.append(float(by_curve.at[cid, "v_approach"]))
             source.append("measured")
             provenance.append("median approach speed over logged drives (not V85)")
-        else:
-            kmh, label = expected_approach_speed(highway, cfg)
-            speed_in.append(kmh)
-            source.append("modelled")
-            provenance.append(label)
+            continue
+        kmh, label = expected_approach_speed(row.highway, cfg)
+        # A vehicle can come from either end; take the faster of the two approaches.
+        best = max(reach(getattr(row, "tangent_before_m", None), getattr(row, "prev_curve_id", None)),
+                   reach(getattr(row, "tangent_after_m", None), getattr(row, "next_curve_id", None)),
+                   key=lambda r: r[0])
+        if best[0] < kmh:
+            kmh = best[0]
+            label = (f"limited by {best[1]:.0f} m straight from {best[2]} "
+                     f"(v = sqrt(v0² + 2aL), a = {accel} m/s², junction {junction_kmh} km/h; assumptions, unverified)")
+        speed_in.append(kmh)
+        source.append("modelled")
+        provenance.append(label)
     out["speed_in"] = speed_in
     out["speed_source"] = source
     out["speed_provenance"] = provenance
@@ -55,13 +75,18 @@ def rank_curves(curves, traversals: pd.DataFrame, cfg: dict):
     out["any_night"] = (out["curve_id"].map(by_curve["any_night"]) if len(by_curve) else False)
     out["any_night"] = out["any_night"].fillna(False).astype(bool)
 
-    out["tier"] = [assign_tier(g, cfg["tiers_kmh"]) for g in out["gap_kmh"]]
+    corner_r = cfg["tight_corner_radius_m"]["value"]
+    out["tight_corner"] = out["radius_m"] < corner_r
+    out["tier"] = [0 if corner else assign_tier(g, cfg["tiers_kmh"])
+                   for g, corner in zip(out["gap_kmh"], out["tight_corner"])]
     out["treatment"] = out["tier"].map(TREATMENTS)
+    out.loc[out["tight_corner"], "treatment"] = (f"Tight corner (R < {corner_r:g} m): "
+                                                 "junction-type, site review, not tiered")
 
     out["_conf"] = out["confidence"].map(_CONF_ORDER)
     out["_src"] = out["speed_source"].map(_SRC_ORDER)
-    out = out.sort_values(["tier", "gap_kmh", "_conf", "_src"],
-                          ascending=[False, False, True, True], kind="stable")
+    out = out.sort_values(["tight_corner", "tier", "gap_kmh", "_conf", "_src"],
+                          ascending=[True, False, False, True, True], kind="stable")
     out = out.drop(columns=["_conf", "_src"]).reset_index(drop=True)
     out["rank"] = np.arange(1, len(out) + 1)
     return out

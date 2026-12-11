@@ -63,8 +63,7 @@ def test_run_zero_edges_exits_2(tmp_path, monkeypatch, capsys):
 
 def test_run_without_logs_all_modelled(tmp_path, graph):
     out = tmp_path / "out"
-    cli.main(["run", "--config", str(write_cfg(tmp_path)), "--out", str(out),
-              "--logs", str(tmp_path / "no_logs_here")])
+    cli.main(["run", "--config", str(write_cfg(tmp_path)), "--out", str(out)])
     ranking = pd.read_csv(out / "ranking.csv")
     assert set(ranking["speed_source"]) == {"modelled"}
     assert "has not run" in (out / "metrics.md").read_text()

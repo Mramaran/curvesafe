@@ -41,12 +41,17 @@ def _roads_and_curves(cfg: dict):
 
 
 def _load_logs(logs_dir: Path | None, cfg: dict, crs):
-    if logs_dir is None or not Path(logs_dir).is_dir():
+    if logs_dir is None:
         return None
+    if not Path(logs_dir).is_dir():
+        raise PipelineError(f"--logs {logs_dir} is not a directory")
     files = sorted(p for p in Path(logs_dir).iterdir() if p.suffix.lower() in (".csv", ".gpx"))
     if not files:
-        return None
-    df = pd.concat([load_log(p, cfg) for p in files], ignore_index=True)
+        raise PipelineError(f"--logs {logs_dir} contains no .csv or .gpx files")
+    try:
+        df = pd.concat([load_log(p, cfg) for p in files], ignore_index=True)
+    except ValueError as exc:
+        raise PipelineError(str(exc)) from exc
     return project_log(clean_log(df, cfg), crs)
 
 
@@ -121,6 +126,6 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "run":
             return cmd_run(cfg, args.config, args.out, args.logs, args.ground_truth)
         return cmd_check_density(cfg, args.out)
-    except (ConfigError, PipelineError) as exc:
+    except (ConfigError, PipelineError, fetch_roads.FetchError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

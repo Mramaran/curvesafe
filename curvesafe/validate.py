@@ -49,19 +49,30 @@ def evaluate(curves: gpd.GeoDataFrame, traversals: pd.DataFrame, gt: gpd.GeoData
     gt_curves = gt[gt["kind"] == "curve"]
     gt_straights = gt[gt["kind"] == "straight"]
 
-    matches = []
-    for row in gt_curves.itertuples():
-        mid = row.geometry.interpolate(0.5, normalized=True) if len(row.geometry.coords) != 3 \
-            else Point(row.geometry.coords[1])
-        d = curves.distance(mid)
-        if len(d) and d.min() <= MATCH_DIST_M:
-            c = curves.loc[d.idxmin()]
-            err = abs(c["radius_m"] - row.gt_radius_m) / row.gt_radius_m
-            matches.append({"gt_id": row.gt_id, "curve_id": c["curve_id"], "gt_radius_m": row.gt_radius_m,
-                            "radius_m": float(c["radius_m"]), "confidence": c["confidence"],
-                            "err_pct": 100.0 * err, "abs_err_m": abs(c["radius_m"] - row.gt_radius_m)})
+    # Greedy one-to-one matching by distance from the ground-truth mid point.
+    pairs = []
+    for g in gt_curves.itertuples():
+        mid = Point(g.geometry.coords[1]) if len(g.geometry.coords) == 3 \
+            else g.geometry.interpolate(0.5, normalized=True)
+        for ci, d in curves.distance(mid).items():
+            if d <= MATCH_DIST_M:
+                pairs.append((d, g.Index, ci))
+    used_gt, used_c, matches = set(), set(), []
+    for _, gi, ci in sorted(pairs, key=lambda p: p[0]):
+        if gi in used_gt or ci in used_c:
+            continue
+        used_gt.add(gi)
+        used_c.add(ci)
+        g, c = gt_curves.loc[gi], curves.loc[ci]
+        failed = not math.isfinite(c["radius_m"])
+        # A failed fit counts as a 100% error rather than being left out of the MAPE.
+        err = 1.0 if failed else abs(c["radius_m"] - g["gt_radius_m"]) / g["gt_radius_m"]
+        matches.append({"gt_id": g["gt_id"], "curve_id": c["curve_id"], "gt_radius_m": g["gt_radius_m"],
+                        "radius_m": float(c["radius_m"]), "confidence": c["confidence"], "fit_failed": failed,
+                        "err_pct": 100.0 * err,
+                        "abs_err_m": math.nan if failed else abs(c["radius_m"] - g["gt_radius_m"])})
     mt = pd.DataFrame(matches, columns=["gt_id", "curve_id", "gt_radius_m", "radius_m", "confidence",
-                                        "err_pct", "abs_err_m"])
+                                        "fit_failed", "err_pct", "abs_err_m"])
 
     buffered = curves.buffer(STRAIGHT_BUFFER_M).union_all() if len(curves) else None
     false_hits = sum(bool(buffered is not None and g.intersects(buffered)) for g in gt_straights.geometry)
@@ -77,10 +88,10 @@ def evaluate(curves: gpd.GeoDataFrame, traversals: pd.DataFrame, gt: gpd.GeoData
         "n_detected_curves": int(len(curves)),
         "identification_rate": (len(mt) / len(gt_curves)) if len(gt_curves) else None,
         "false_curve_rate_straights": (false_hits / len(gt_straights)) if len(gt_straights) else None,
-        "radius_mape": _mape(mt["radius_m"], mt["gt_radius_m"]),
-        "radius_median_abs_err_m": float(mt["abs_err_m"].median()) if len(mt) else None,
-        "radius_mape_by_confidence": {k: _mape(g["radius_m"], g["gt_radius_m"])
-                                      for k, g in mt.groupby("confidence")},
+        "radius_mape": float(mt["err_pct"].mean() / 100.0) if len(mt) else None,
+        "radius_fit_failures": int(mt["fit_failed"].sum()) if len(mt) else 0,
+        "radius_median_abs_err_m": float(mt["abs_err_m"].median()) if mt["abs_err_m"].notna().any() else None,
+        "radius_mape_by_confidence": {k: float(g["err_pct"].mean() / 100.0) for k, g in mt.groupby("confidence")},
         "gps_vs_map_radius_mape": _mape(gps["r_gps_m"], gps["radius_m"]) if len(gps) else None,
         "v_curve_vs_tottadi_mae_kmh": (float(np.mean(np.abs(driven["v_curve_kmh"].astype(float) -
                                                             driven["radius_m"].map(v85_tottadi))))
@@ -107,7 +118,9 @@ def write_metrics_md(m: dict, path: Path, meta: dict) -> None:
         f"- Identification rate: {_fmt(m['identification_rate'], pct=True)}",
         f"- Straights wrongly containing a detected curve: {_fmt(m['false_curve_rate_straights'], pct=True)}",
         "", "## Radius", "",
-        f"- Radius MAPE: {_fmt(m['radius_mape'], pct=True)}; median absolute error: {_fmt(m['radius_median_abs_err_m'])} m",
+        f"- Radius MAPE: {_fmt(m['radius_mape'], pct=True)} (matched curves whose fit failed count as 100% error: "
+        f"{m['radius_fit_failures']}); median absolute error: {_fmt(m['radius_median_abs_err_m'])} m",
+        "- Matching is one-to-one: each detected curve can identify at most one ground-truth curve.",
     ]
     for conf, v in m["radius_mape_by_confidence"].items():
         lines.append(f"- MAPE, {conf} confidence: {_fmt(v, pct=True)}")

@@ -2,8 +2,8 @@ place: null            # e.g. "<District>, Tamil Nadu, India" — REQUIRED, user
 boundary_file: null
 terrain: plain         # plain | rolling | hilly
 road_classes: [primary, secondary, tertiary, unclassified, track, primary_link, secondary_link, tertiary_link]
-curves: {turn_min_deg: 1.25, gap_max_m: 30, deflection_min_deg: 15,
-         source: "Li et al. 2012 TRR 2291; TTI 0-5439-P1", verified: true}
+curves: {turn_min_deg: 1.25, gap_max_m: 30, deflection_min_deg: 15, max_chord_m: 60,
+         source: "Li et al. 2012 TRR 2291; TTI 0-5439-P1; max_chord_m is a CurveSafe heuristic (not from literature)", verified: true}
 safe_speed:
   f: {value: 0.15, source: "IRC:38-1988 cl.4.2; IRC:73 cl.9.4.1", verified: true}
   e_max: {plain: 0.07, rolling: 0.07, hilly: 0.10, source: "IRC:73 cl.9.3.1; IRC:38 cl.4.3", verified: true}

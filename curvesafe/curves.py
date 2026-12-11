@@ -24,13 +24,15 @@ def _cumdist(xy: np.ndarray) -> np.ndarray:
 
 
 def segment_curves(xy: np.ndarray, turn_min_deg: float, gap_max_m: float,
-                   deflection_min_deg: float) -> list[tuple[int, int, float]]:
+                   deflection_min_deg: float, max_chord_m: float = 60.0) -> list[tuple[int, int, float]]:
     """Return (start_idx, end_idx, signed_deflection_deg) per curve.
 
     start/end are the tangent vertices: one before the first turning vertex and one after the
     last, inclusive. Consecutive turning vertices of the same sign form a run; a run stays open
     across low-turn vertices while the along-line distance since its last turning vertex is
-    within gap_max_m.
+    within gap_max_m. Two same-sign turning vertices further apart than max_chord_m are treated
+    as separate curves: OSM draws straights as single long segments, so a long chord is far more
+    likely a tangent than part of a sharp curve.
     """
     xy = np.asarray(xy, dtype=float)
     turns = turn_angles(xy)
@@ -44,6 +46,9 @@ def segment_curves(xy: np.ndarray, turn_min_deg: float, gap_max_m: float,
         sign = 1 if a > 0 else -1
         if strong and (cur is None or sign == cur[2]):
             if cur is None:
+                cur = [i, i, sign]
+            elif cum[i] - cum[cur[1]] > max_chord_m:
+                runs.append(cur)
                 cur = [i, i, sign]
             else:
                 cur[1] = i
@@ -84,7 +89,8 @@ def fit_circle_kasa(pts: np.ndarray) -> tuple[float, float, float, float]:
     if r2 <= 0:
         return bad
     r = math.sqrt(r2)
-    if r > 1e5:
+    extent = math.hypot(np.ptp(x), np.ptp(y))
+    if r > 1e5 or r > 50.0 * extent:      # near-collinear: no meaningful curvature
         return bad
     resid = np.hypot(x - cx, y - cy) - r
     return float(cx + mean[0]), float(cy + mean[1]), r, float(math.sqrt(np.mean(resid ** 2)))
@@ -111,6 +117,18 @@ def confidence(n_vertices: int, fit_rms_m: float) -> str:
     return "low"
 
 
+TANGENT_CLIP_M = 15.0
+
+
+def _with_clipped_tangents(xy: np.ndarray, s: int, e: int) -> np.ndarray:
+    """Turning vertices xy[s+1:e] plus one point on each tangent, at most TANGENT_CLIP_M back."""
+    def toward(frm, to):
+        d = to - frm
+        n = float(np.hypot(*d))
+        return frm + d * (min(TANGENT_CLIP_M, n) / n) if n > 0 else frm
+    return np.vstack([toward(xy[s + 1], xy[s]), xy[s + 1:e], toward(xy[e - 1], xy[e])])
+
+
 CURVE_COLUMNS = ["curve_id", "osm_way_id", "highway", "radius_m", "radius_3pt_m", "deflection_deg",
                  "direction", "length_m", "n_vertices", "fit_rms_m", "confidence", "geometry"]
 
@@ -119,9 +137,11 @@ def extract_curves(edges, cfg: dict):
     """Detect and fit every curve on projected road edges. Returns a GeoDataFrame (same CRS).
 
     The circle is fitted on the turning vertices only; the straight's far tangent vertex can be
-    hundreds of metres away and would distort the radius. With fewer than 3 turning vertices the
-    tangent vertices are included (an exact 3-point circle, which `confidence` marks low).
-    The curve geometry is the set of fitted points.
+    hundreds of metres away and would distort the radius. With fewer than 3 turning vertices,
+    points on each tangent at most TANGENT_CLIP_M from the curve are added so a circle can be
+    fitted; such sparse curves are always `low` confidence because their radius depends on
+    how OSM digitised them. n_vertices counts turning vertices only. The curve geometry is the
+    set of fitted points.
     """
     import geopandas as gpd
     from shapely.geometry import LineString
@@ -130,15 +150,19 @@ def extract_curves(edges, cfg: dict):
     rows = []
     for edge in edges.sort_values("osm_way_id", kind="stable").itertuples():
         xy = np.asarray(edge.geometry.coords, dtype=float)[:, :2]
-        for s, e, defl in segment_curves(xy, p["turn_min_deg"], p["gap_max_m"], p["deflection_min_deg"]):
-            pts = xy[s + 1:e] if e - s - 1 >= 3 else xy[s:e + 1]
+        for s, e, defl in segment_curves(xy, p["turn_min_deg"], p["gap_max_m"], p["deflection_min_deg"],
+                                         p.get("max_chord_m", 60.0)):
+            turning = xy[s + 1:e]
+            sparse = len(turning) < 3
+            pts = _with_clipped_tangents(xy, s, e) if sparse else turning
             _, _, radius, rms = fit_circle_kasa(pts)
             line = LineString(pts)
             rows.append({"osm_way_id": edge.osm_way_id, "highway": edge.highway,
                          "radius_m": radius, "radius_3pt_m": min_three_point_radius(pts),
                          "deflection_deg": abs(defl), "direction": "L" if defl > 0 else "R",
-                         "length_m": line.length, "n_vertices": len(pts), "fit_rms_m": rms,
-                         "confidence": confidence(len(pts), rms), "geometry": line})
+                         "length_m": line.length, "n_vertices": len(turning), "fit_rms_m": rms,
+                         "confidence": "low" if sparse else confidence(len(turning), rms),
+                         "geometry": line})
     for k, row in enumerate(rows, start=1):
         row["curve_id"] = f"C{k:04d}"
     return gpd.GeoDataFrame(rows, columns=CURVE_COLUMNS, geometry="geometry", crs=edges.crs)

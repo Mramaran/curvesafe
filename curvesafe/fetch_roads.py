@@ -10,6 +10,10 @@ import numpy as np
 from shapely.geometry import LineString
 
 
+class FetchError(RuntimeError):
+    pass
+
+
 def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
@@ -26,11 +30,16 @@ def load_graph(cfg: dict, cache_dir: Path = Path("data")) -> nx.MultiDiGraph:
     if cache.exists():
         return ox.load_graphml(cache)
 
-    if boundary:
-        poly = gpd.read_file(boundary).to_crs("EPSG:4326").union_all()
-        G = ox.graph_from_polygon(poly, network_type="drive", simplify=True)
-    else:
-        G = ox.graph_from_place(place, network_type="drive", simplify=True)
+    try:
+        if boundary:
+            poly = gpd.read_file(boundary).to_crs("EPSG:4326").union_all()
+            G = ox.graph_from_polygon(poly, network_type="drive", simplify=True)
+        else:
+            G = ox.graph_from_place(place, network_type="drive", simplify=True)
+    except Exception as exc:  # osmnx raises several unrelated types for geocode/no-data failures
+        key, value = ("boundary_file", boundary) if boundary else ("place", place)
+        raise FetchError(f"config '{key}' = {value!r}: {type(exc).__name__}: {exc}; "
+                         "try a different place name or set boundary_file") from exc
     G = ox.project_graph(G)
     G.graph["fetched_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     ox.save_graphml(G, cache)
@@ -54,8 +63,10 @@ def road_edges(G: nx.MultiDiGraph, keep_classes: list[str]) -> gpd.GeoDataFrame:
         if geom is None:
             nu, nv = G.nodes[u], G.nodes[v]
             geom = LineString([(nu["x"], nu["y"]), (nv["x"], nv["y"])])
-        ends = tuple(sorted((tuple(np.round(geom.coords[0], 1)), tuple(np.round(geom.coords[-1], 1)))))
-        key = (frozenset((u, v)), ends)
+        # u→v and v→u of one road share osmid, length and midpoint; parallel roads do not.
+        mid = geom.interpolate(0.5, normalized=True)
+        key = (frozenset((u, v)), str(_first(data.get("osmid"))), round(geom.length, 0),
+               round(mid.x, 0), round(mid.y, 0))
         if key in seen:
             continue
         seen.add(key)

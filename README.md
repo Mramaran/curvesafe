@@ -19,7 +19,7 @@ Theme: **Safer Speeds on Rural Roads and Highways**, IIT Madras Road Safety Hack
 ```bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python -m pytest -q                       # 76 tests
+.venv/bin/python -m pytest -q                       # 83 tests
 ```
 
 Set `place:` in `config.yaml` (for example `"<District> district, Tamil Nadu, India"`), then:
@@ -38,6 +38,14 @@ Set `place:` in `config.yaml` (for example `"<District> district, Tamil Nadu, In
 The dashboard only reads `outputs/`; it never recomputes.
 
 **Drive logs.** Use [GPSLogger for Android](https://gpslogger.app) in CSV format with a 1-second interval. If your logger's column names differ, set them in `drive.csv_columns` and `drive.speed_unit` in `config.yaml`. Only the GPS-recorded speed is used; speed derived from position changes is never used.
+
+## Demo and submission
+
+- Demo district: **Mayiladuthurai, Tamil Nadu** (main rural roads), outputs in `outputs/`.
+- Blackspot sanity check against Tamil Nadu Police curve blackspots (RTI 2016): `python -m curvesafe blackspot-check`,
+  results in `outputs/blackspot_check_*` (inconclusive; see the idea document).
+- Submission documents: [idea](submission/idea.md), [deck outline](submission/deck-outline.md),
+  [video storyboard](submission/video-storyboard.md).
 
 ## Method
 
@@ -131,6 +139,6 @@ Chevrons reduced dark-condition crashes on curves by 24.5% (FHWA-HRT-09-045, Was
 curvesafe/     fetch_roads, curves, safe_speed, drive_speeds, rank, validate, replay, cli
 app.py         Streamlit dashboard
 config.yaml    every parameter with source + verified flag
-tests/         76 pytest tests
+tests/         83 pytest tests
 docs/          hackathon brief, design spec, implementation plan
 ```

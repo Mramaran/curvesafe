@@ -1,0 +1,24 @@
+place: null            # e.g. "<District>, Tamil Nadu, India" — REQUIRED, user to choose
+boundary_file: null
+terrain: plain         # plain | rolling | hilly
+road_classes: [primary, secondary, tertiary, unclassified, track, primary_link, secondary_link, tertiary_link]
+curves: {turn_min_deg: 1.25, gap_max_m: 30, deflection_min_deg: 15,
+         source: "Li et al. 2012 TRR 2291; TTI 0-5439-P1", verified: true}
+safe_speed:
+  f: {value: 0.15, source: "IRC:38-1988 cl.4.2; IRC:73 cl.9.4.1", verified: true}
+  e_max: {plain: 0.07, rolling: 0.07, hilly: 0.10, source: "IRC:73 cl.9.3.1; IRC:38 cl.4.3", verified: true}
+approach_speed:
+  vehicle_class: car   # car | bus
+  tottadi_v85_tangent_kmh: {value: 69.7, source: "Tottadi & Mehar 2024, V85=78.5-215.19/sqrt(600)", verified: true}
+  legal_limits_kmh: {car: {highway: null, other: null}, bus: {highway: null, other: null},
+                     source: "MoRTH S.O. 1522(E) 2018 — copy from PDF", verified: false}
+  osm_to_category: {primary: highway, trunk: highway, default: other, verified: false}
+drive:
+  max_accuracy_m: 15
+  max_speed_jump_kmh_per_s: 15
+  buffer_m: 15
+  heading_tol_deg: 30
+  approach_window_m: [50, 150]
+  csv_columns: {time: time, lat: lat, lon: lon, speed: speed, accuracy: accuracy}  # confirm from first real GPSLogger CSV
+  speed_unit: m/s      # confirm from first real log
+tiers_kmh: [8, 16, 24, 32]

@@ -1,0 +1,6 @@
+.venv/
+data/*.graphml
+__pycache__/
+*.egg-info/
+.superpowers/
+.pytest_cache/

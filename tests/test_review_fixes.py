@@ -157,3 +157,12 @@ def test_bad_log_columns_is_error(tmp_path, monkeypatch, capsys):
     code = cli.main(["run", "--config", str(_cfg_file(tmp_path)), "--out", str(tmp_path / "out"),
                      "--logs", str(logs)])
     assert code == 2 and "csv_columns" in capsys.readouterr().err
+
+
+def test_density_spacing_ignores_clipped_tangent_points(cfg):
+    from curvesafe.fetch_roads import density_report
+    # Sparse curve: 2 turning vertices ~51 m apart (50° on R=60) must report ~51 m spacing, not the 15 m clip.
+    xy = build_path([("straight", 300.0, 1), ("arc", 60.0, 50.0, 1), ("straight", 300.0, 1)])
+    edges = _edges([xy])
+    rep = density_report(edges, extract_curves(edges, cfg))
+    assert rep["median_vertex_spacing_curved_m"] == pytest.approx(2 * 60 * math.sin(math.radians(25)), rel=0.02)

@@ -35,13 +35,28 @@ def rank_curves(curves, traversals: pd.DataFrame, cfg: dict):
     ap = cfg["approach_speed"]
     junction_kmh, accel = ap["junction_speed_kmh"]["value"], ap["acceleration_ms2"]["value"]
     v_high = dict(zip(out["curve_id"], out["v_safe_high"]))
+    base = {cid: expected_approach_speed(hw, cfg) for cid, hw in zip(out["curve_id"], out["highway"])}
 
-    def reach(straight, neighbour):
-        """Speed reachable on one approach: from the neighbouring curve's safe speed, or a junction."""
-        straight = math.inf if straight is None or pd.isna(straight) else float(straight)
-        has_neighbour = neighbour is not None and not pd.isna(neighbour)
-        start = v_high[neighbour] if has_neighbour else junction_kmh
-        return reachable_speed(straight, start, accel), straight, ("previous curve" if has_neighbour else "junction")
+    def _val(v):
+        return None if v is None or (not isinstance(v, str) and pd.isna(v)) else v
+
+    links = {row.curve_id: {"fwd": (_val(getattr(row, "tangent_before_m", None)), _val(getattr(row, "prev_curve_id", None))),
+                            "bwd": (_val(getattr(row, "tangent_after_m", None)), _val(getattr(row, "next_curve_id", None)))}
+             for row in out.itertuples()}
+    memo: dict = {}
+
+    def arrival(cid, direction):
+        """Modelled speed arriving at `cid` travelling in `direction` ('fwd' along the edge, 'bwd' against it).
+        The vehicle leaves the upstream curve no faster than min(its safe speed, its own arrival speed),
+        or leaves a junction at junction_kmh, then accelerates along the straight; never above the base speed."""
+        key = (cid, direction)
+        if key not in memo:
+            straight, upstream = links[cid][direction]
+            straight = math.inf if straight is None else float(straight)
+            start = (min(v_high[upstream], arrival(upstream, direction)) if upstream in links else junction_kmh)
+            memo[key] = (min(base[cid][0], reachable_speed(straight, start, accel)), straight,
+                         "previous curve" if upstream in links else "junction")
+        return memo[key][0]
 
     speed_in, source, provenance = [], [], []
     for row in out.itertuples():
@@ -51,14 +66,13 @@ def rank_curves(curves, traversals: pd.DataFrame, cfg: dict):
             source.append("measured")
             provenance.append("median approach speed over logged drives (not V85)")
             continue
-        kmh, label = expected_approach_speed(row.highway, cfg)
-        # A vehicle can come from either end; take the faster of the two approaches.
-        best = max(reach(getattr(row, "tangent_before_m", None), getattr(row, "prev_curve_id", None)),
-                   reach(getattr(row, "tangent_after_m", None), getattr(row, "next_curve_id", None)),
-                   key=lambda r: r[0])
+        kmh, label = base[cid]
+        # A vehicle can come from either end; take the faster of the two travel directions.
+        best = max((arrival(cid, d), d) for d in ("fwd", "bwd"))
         if best[0] < kmh:
+            _, straight, origin = memo[(cid, best[1])]
             kmh = best[0]
-            label = (f"limited by {best[1]:.0f} m straight from {best[2]} "
+            label = (f"limited by {straight:.0f} m straight from {origin} "
                      f"(v = sqrt(v0² + 2aL), a = {accel} m/s², junction {junction_kmh} km/h; assumptions, unverified)")
         speed_in.append(kmh)
         source.append("modelled")

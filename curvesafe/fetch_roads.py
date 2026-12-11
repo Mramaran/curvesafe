@@ -80,9 +80,12 @@ def density_report(edges: gpd.GeoDataFrame, curves: gpd.GeoDataFrame) -> dict:
     """Go/no-go on OSM vertex density: median spacing on curves <= 25 m and >= 60% of curves
     fitted from at least 4 vertices."""
     spacings = []
-    for geom in curves.geometry:
+    for geom, n in zip(curves.geometry, curves["n_vertices"]):
         xy = np.asarray(geom.coords)
-        spacings.extend(np.hypot(*np.diff(xy, axis=0).T))
+        if n < 3:
+            xy = xy[1:-1]      # sparse curves carry clipped tangent points; measure turning vertices only
+        if len(xy) >= 2:
+            spacings.extend(np.hypot(*np.diff(xy, axis=0).T))
     median_spacing = float(np.median(spacings)) if spacings else math.nan
     share = float((curves["n_vertices"] >= 4).mean()) if len(curves) else 0.0
     passed = bool(len(curves) > 0 and median_spacing <= 25.0 and share >= 0.60)

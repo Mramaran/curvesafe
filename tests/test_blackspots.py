@@ -55,3 +55,10 @@ def test_blackspot_check_cli_writes_report(tmp_path, monkeypatch):
     assert res.loc[0, "status"] == "checked"
     text = (out / "blackspot_check.md").read_text()
     assert "sanity check" in text.lower() and "chance" in text.lower()
+
+
+def test_flagged_within_confidence_filter():
+    c = curves()
+    c["confidence"] = ["low", "high", "high"]
+    assert flagged_within(c, 0.0, 0.0, radius_m=1000, min_tier=3, confidences=("high", "medium"))[0] == 0
+    assert flagged_within(c, 0.0, 0.0, radius_m=1000, min_tier=3)[0] == 1

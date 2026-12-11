@@ -1,7 +1,7 @@
-place: null            # e.g. "<District>, Tamil Nadu, India" — REQUIRED, user to choose
+place: "Mayiladuthurai district, Tamil Nadu, India"   # demo district: holds 2 police-listed curve blackspots
 boundary_file: null
 terrain: plain         # plain | rolling | hilly
-road_classes: [primary, secondary, tertiary, unclassified, track, primary_link, secondary_link, tertiary_link]
+road_classes: [primary, secondary, tertiary, primary_link, secondary_link, tertiary_link]   # main rural roads; unclassified village lanes were mostly farm tracks on satellite checks
 curves: {turn_min_deg: 1.25, gap_max_m: 30, deflection_min_deg: 15, max_chord_m: 60,
          source: "Li et al. 2012 TRR 2291; TTI 0-5439-P1; max_chord_m is a CurveSafe heuristic (not from literature)", verified: true}
 safe_speed:

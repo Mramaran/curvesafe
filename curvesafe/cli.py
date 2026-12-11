@@ -127,7 +127,7 @@ def _site_graph(lat: float, lon: float, dist: float):
 
 
 def cmd_blackspot_check(cfg: dict, csv: Path, out: Path, radius_m: float, area_m: float, min_tier: int,
-                        n_control: int) -> int:
+                        n_control: int, confidences: tuple[str, ...] | None = None) -> int:
     from curvesafe.blackspots import control_rate, flagged_within
 
     sites = pd.read_csv(csv)
@@ -142,8 +142,9 @@ def cmd_blackspot_check(cfg: dict, csv: Path, out: Path, radius_m: float, area_m
         G, x, y = _site_graph(ll[0], ll[1], area_m)
         edges = fetch_roads.road_edges(G, cfg["road_classes"])
         ranked = rank_curves(extract_curves(edges, cfg), pd.DataFrame(columns=TRAVERSAL_COLUMNS), cfg)
-        n, nearest = flagged_within(ranked, x, y, radius_m, min_tier)
-        rate = control_rate(ranked, edges, x, y, radius_m, min_tier, n_control, seed=int(s.sl_no), exclude_m=radius_m)
+        n, nearest = flagged_within(ranked, x, y, radius_m, min_tier, confidences)
+        rate = control_rate(ranked, edges, x, y, radius_m, min_tier, n_control, seed=int(s.sl_no),
+                            exclude_m=radius_m, confidences=confidences)
         rows.append({**base, "status": "checked", "lat": ll[0], "lon": ll[1], "curves_in_area": len(ranked),
                      f"flagged_within_{radius_m:g}m": n, "hit": n > 0, "nearest_flagged_m": nearest,
                      "chance_rate": rate})
@@ -156,7 +157,8 @@ def cmd_blackspot_check(cfg: dict, csv: Path, out: Path, radius_m: float, area_m
     chance = float(checked["chance_rate"].mean()) if len(checked) else float("nan")
     lines = ["# Blackspot sanity check", "",
              f"Sites listed: {len(res)}; geocoded and checked: {len(checked)}.",
-             f"A site counts as a hit if a curve of tier >= {min_tier} (tight corners excluded) lies within "
+             f"A site counts as a hit if a curve of tier >= {min_tier} (tight corners excluded"
+             f"{', confidence ' + '/'.join(confidences) + ' only' if confidences else ''}) lies within "
              f"{radius_m:g} m of the geocoded point; roads within {area_m:g} m are analysed, all speeds modelled.", "",
              f"**Hits: {hits} of {len(checked)}.** Chance rate (random road points in the same areas, "
              f"at least {radius_m:g} m from the site, {n_control} per site): {100 * chance:.0f}%.", "",
@@ -195,12 +197,15 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--area-m", type=float, default=3000.0)
     b.add_argument("--min-tier", type=int, default=3)
     b.add_argument("--n-control", type=int, default=50)
+    b.add_argument("--confidence", nargs="+", choices=["high", "medium", "low"], default=None,
+                   help="count only curves of these confidence levels")
     args = ap.parse_args(argv)
     try:
         cfg = load_config(args.config)
         if args.command == "blackspot-check":
             return cmd_blackspot_check(cfg, args.blackspots, args.out, args.radius_m, args.area_m,
-                                       args.min_tier, args.n_control)
+                                       args.min_tier, args.n_control,
+                                       tuple(args.confidence) if args.confidence else None)
         if args.command == "run":
             return cmd_run(cfg, args.config, args.out, args.logs, args.ground_truth)
         return cmd_check_density(cfg, args.out)

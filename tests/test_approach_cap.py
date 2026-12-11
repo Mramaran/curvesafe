@@ -83,3 +83,21 @@ def test_tight_corner_flagged_and_ranked_after_curves(cfg):
     assert bool(by.loc["CURVE", "tight_corner"]) is False
     assert list(out["curve_id"]) == ["CURVE", "CORNER"]
     assert by.loc["CORNER", "gap_kmh"] > 0                  # gap still reported, just not tiered
+
+
+def test_gentle_neighbour_does_not_reset_start_speed(cfg):
+    # C1 is a gentle bend reached after only 30 m from a junction; C2 follows 20 m later.
+    # A vehicle cannot leave C1 faster than it arrived, so C2's start speed is C1's arrival, not C1's safe speed.
+    out = rank_curves(_curves([("C1", 1000.0, 30.0, None, 20.0, "C2"),
+                               ("C2", 30.0, 20.0, "C1", 20.0, None)]), NO_TR, cfg).set_index("curve_id")
+    # Each travel direction is traced on its own.
+    # Forward (C1→C2): enter C1 from the junction; leave C1 at that arrival speed (C1's safe speed is far higher).
+    # Backward (C2→C1): enter C2 from the junction; leave C2 at most at C2's safe speed.
+    v_safe_c2 = safe_band(30.0, "plain", cfg)[1]
+    c1_fwd = reachable_speed(30.0, 20.0, 1.0)
+    c1_bwd = reachable_speed(20.0, min(v_safe_c2, reachable_speed(20.0, 20.0, 1.0)), 1.0)
+    c2_fwd = reachable_speed(20.0, c1_fwd, 1.0)
+    c2_bwd = reachable_speed(20.0, 20.0, 1.0)
+    assert out.loc["C1", "speed_in"] == pytest.approx(max(c1_fwd, c1_bwd), rel=0.01)
+    assert out.loc["C2", "speed_in"] == pytest.approx(max(c2_fwd, c2_bwd), rel=0.01)
+    assert out.loc["C2", "speed_in"] < 45.0          # previously 69.7: the gentle C1 no longer resets the speed

@@ -14,6 +14,7 @@ import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
+from curvesafe.dashboard import curve_choices, curve_id_from_choice, focus_on
 from curvesafe.rank import TREATMENTS
 from curvesafe.replay import upcoming_warning
 
@@ -88,12 +89,46 @@ tab_map, tab_rank, tab_replay, tab_metrics = st.tabs(["Map", "Ranking", "Drive r
 with tab_map:
     st.markdown(" ".join(f"<span style='color:{TIER_COLOURS[t]}'>■</span> {t} {TREATMENTS[t]}" for t in TREATMENTS)
                 + " · dashed = low confidence", unsafe_allow_html=True)
-    min_tier = st.slider("Show tiers from", 0, 4, 1)
-    c = curves.geometry.union_all().centroid
-    m = base_map([c.y, c.x], 12)
+    col_tier, col_go = st.columns([1, 2])
+    min_tier = col_tier.slider("Show tiers from", 0, 4, 1)
+    choice = col_go.selectbox("Go to curve (type an id, e.g. C0407)", curve_choices(ranking), index=0)
+    focus_id = curve_id_from_choice(choice)
+
+    if focus_id:
+        lat, lon, zoom = focus_on(curves, focus_id)
+        m = base_map([lat, lon], zoom)
+    else:
+        c = curves.geometry.union_all().centroid
+        m = base_map([c.y, c.x], 12)
     curve_layer(curves, min_tier).add_to(m)
+    if focus_id:
+        picked = curves[curves["curve_id"] == focus_id]
+        row = ranking.set_index("curve_id").loc[focus_id]
+        folium.GeoJson(picked[["geometry"]], style_function=lambda f: {"color": "#00E5FF", "weight": 16, "opacity": 0.45},
+                       name="Selected curve").add_to(m)
+        folium.GeoJson(picked[["tier", "geometry"]],
+                       style_function=lambda f: {"color": TIER_COLOURS.get(f["properties"]["tier"], "#000"), "weight": 7}
+                       ).add_to(m)
+        folium.Marker([lat, lon], popup=folium.Popup(
+            f"<b>{focus_id}</b> · {row['treatment']}<br>Radius {row['radius_m']:.0f} m · "
+            f"safe {row['v_safe_low']:.0f}–{row['v_safe_high']:.0f} km/h<br>"
+            f"Approach {row['speed_in']:.0f} km/h ({row['speed_source']}) · gap {row['gap_kmh']:.0f} km/h",
+            max_width=320, show=True)).add_to(m)
     folium.LayerControl().add_to(m)
-    st_folium(m, height=620, width=None, returned_objects=[], key="district_map")
+    st_folium(m, height=620, width=None, returned_objects=[], key=f"district_map_{focus_id or 'all'}")
+
+    if focus_id:
+        k = st.columns(5)
+        k[0].metric("Radius (m)", f"{row['radius_m']:.0f}")
+        k[1].metric("Safe speed (km/h)", f"{row['v_safe_low']:.0f}–{row['v_safe_high']:.0f}")
+        k[2].metric("Approach (km/h)", f"{row['speed_in']:.0f}")
+        k[3].metric("Speed drop (km/h)", f"{row['gap_kmh']:.0f}")
+        k[4].metric("Treatment", f"Tier {int(row['tier'])}")
+        st.markdown(f"**{row['treatment']}** · radius {row['confidence']} confidence · approach speed "
+                    f"{row['speed_source']} · safe speed is the IRC design-equation advisory speed")
+        st.caption(f"Straight before / after: {row['tangent_before_m']:.0f} m / {row['tangent_after_m']:.0f} m · "
+                   f"turns {row['deflection_deg']:.0f}° · rank {int(row['rank'])} of {len(ranking)} · "
+                   f"{row['lat']:.4f}° N, {row['lon']:.4f}° E · approach speed: {row['speed_provenance']}")
 
 with tab_rank:
     cols = st.columns(3)

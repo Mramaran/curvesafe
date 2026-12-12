@@ -19,7 +19,7 @@ Theme: **Safer Speeds on Rural Roads and Highways**, IIT Madras Road Safety Hack
 ```bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python -m pytest -q                       # 83 tests
+.venv/bin/python -m pytest -q                       # 91 tests
 ```
 
 Set `place:` in `config.yaml` (for example `"<District> district, Tamil Nadu, India"`), then:
@@ -54,7 +54,7 @@ The dashboard only reads `outputs/`; it never recomputes.
   results in `outputs/blackspot_check_*` (inconclusive; see the idea document).
 - Submission documents: [idea](submission/idea.md), [deck outline](submission/deck-outline.md),
   [video storyboard](submission/video-storyboard.md), [live demo video script (1:50)](submission/video-script.md).
-- Pitch deck: [submission/deck/curvesafe-deck.html](submission/deck/curvesafe-deck.html) (open in a browser, arrow keys to navigate) and [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) for upload. Figures: `.venv/bin/python scripts/deck_figures.py submission/deck/img` (needs the `deck` extra).
+- Pitch deck: [submission/deck/curvesafe-deck.html](submission/deck/curvesafe-deck.html) (open in a browser, arrow keys to navigate) and [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) for upload.
 
 ## Method
 
@@ -147,7 +147,10 @@ Chevrons reduced dark-condition crashes on curves by 24.5% (FHWA-HRT-09-045, Was
 ```
 curvesafe/     fetch_roads, curves, safe_speed, drive_speeds, rank, validate, replay, cli
 app.py         Streamlit dashboard
+dashboard/     static web dashboard (reads outputs/)
+outputs/       demo run for Mayiladuthurai district
 config.yaml    every parameter with source + verified flag
-tests/         83 pytest tests
+tests/         91 pytest tests
 docs/          hackathon brief, design spec, implementation plan
+submission/    idea, deck (HTML + PDF), video script
 ```

@@ -5,3 +5,6 @@ __pycache__/
 .superpowers/
 .pytest_cache/
 brag-output/
+cache/
+*.log
+curvesafe-submission.zip

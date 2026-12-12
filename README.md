@@ -1,32 +1,26 @@
 # CurveSafe
 
-**Find the deadly rural curves before anyone dies on them — with open maps and a phone.**
+**Find the deadly rural curves before anyone dies on them, with open maps and a phone.**
 
-Team **Ember Syndicate** · IIT Madras Road Safety Innovation Challenge & Hackathon 2027 · Working proof of concept
+Team Ember Syndicate · IIT Madras Road Safety Innovation Challenge & Hackathon 2027 · Working proof of concept
 
-**Demo video (1:40):** https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing · **Pitch deck:** [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf)
+Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing · Pitch deck: [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf)
 
 ## 1. Theme and problem
 
-**Theme:** Safer Speeds on Rural Roads and Highways.
+Theme: Safer Speeds on Rural Roads and Highways.
 
 Rural roads carry 70.8% of India's road deaths, and over-speeding is linked to about 70% of crashes (2024 figures, hackathon brief). The classic over-speed trap is a sharp bend at the end of a long straight: drivers arrive at straight-road speed into a curve whose safe speed is half that.
 
-Today these bends are found only after people die there. Blackspot lists need three years of fatal crashes, iRAD/eDAR record crashes after the fact, and fleet ADAS such as iRASTE needs paid hardware and covers only the corridors those fleets drive. There is no cheap, district-wide answer to one question: **which curves demand the biggest speed drop, and what signage does each need?**
+Today these bends are found only after people die there. Blackspot lists need three years of fatal crashes, iRAD/eDAR record crashes after the fact, and fleet ADAS such as iRASTE needs paid hardware and covers only the corridors those fleets drive. No cheap tool answers, for a whole district, which curves demand the biggest speed drop and what signage each one needs.
 
 ## 2. Solution overview
 
-CurveSafe finds every horizontal curve on a district's main rural roads in OpenStreetMap and fits its radius. For each curve it computes the Indian Roads Congress (IRC) design-equation safe speed and compares it with how fast vehicles arrive: measured from phone GPS drives where available, modelled otherwise. The difference (the gap) sets a standard treatment:
-- warning sign;
-- advisory speed plate;
-- delineators;
-- chevrons.
+CurveSafe finds every horizontal curve on a district's main rural roads in OpenStreetMap and fits its radius. For each curve it computes the Indian Roads Congress (IRC) design-equation safe speed and compares it with how fast vehicles arrive: measured from phone GPS drives where available, modelled otherwise. The difference, called the gap, sets a standard treatment: a warning sign, an advisory speed plate, delineators or chevrons.
 
-**Who uses it:**
-- **District Road Safety Committees and the State PWD** get a ranked work order of curves and treatments for their own roads, as a CSV they can cost by tier.
-- **State bus fleets (STUs)** get an in-cab "curve ahead, slow to X km/h" warning from the same curve data, shown in the dashboard by replaying a logged drive. Their GPS logs turn modelled speeds into measured ones.
+District Road Safety Committees and the State PWD get a ranked work order of curves and treatments for their own roads, as a CSV they can cost by tier. State bus fleets (STUs) get an in-cab "curve ahead, slow to X km/h" warning from the same curve data, which the dashboard shows by replaying a logged drive. Their GPS logs then turn modelled speeds into measured ones.
 
-It works before crashes, needs no hardware, and runs a whole district in seconds on a laptop.
+Because the ranking comes from road geometry and speed, a curve can be flagged before its first crash. There is no hardware to buy, and a whole district runs in seconds on a laptop.
 
 ## 3. How it works
 
@@ -124,7 +118,7 @@ Set `place:` in `config.yaml` (for example `"<District> district, Tamil Nadu, In
 
 The dashboards only read `outputs/`; they never recompute. The repository already contains the demo district's outputs, so both dashboards work without running the pipeline.
 
-**Web dashboard (for demos):** serve the project root and open the page:
+Web dashboard (for demos): serve the project root and open the page:
 
 ```bash
 .venv/bin/python -m http.server 8600
@@ -132,7 +126,7 @@ The dashboards only read `outputs/`; they never recompute. The repository alread
 
 Then open http://localhost:8600/dashboard/ (add `?curve=C0407` to open on a curve). It shows the district KPIs, the map-detail check, a satellite map coloured by treatment tier, curve details with a safe-speed gauge, and the work order with CSV export.
 
-**Streamlit dashboard (includes drive replay):**
+Streamlit dashboard (includes drive replay):
 
 ```bash
 .venv/bin/streamlit run app.py
@@ -153,7 +147,7 @@ No hardware and no trained models are used.
 
 ## 6. Results
 
-**Demo run:** Mayiladuthurai district, Tamil Nadu, main rural roads, OSM data of 11 Dec 2026 (`outputs/run_meta.json`). The whole district runs in under 10 seconds once the map is cached.
+Demo run: Mayiladuthurai district, Tamil Nadu, main rural roads, OSM data of 11 Dec 2026 (`outputs/run_meta.json`). The whole district runs in under 10 seconds once the map is cached.
 
 | | Count |
 |---|---|
@@ -163,9 +157,9 @@ No hardware and no trained models are used.
 | High/medium-confidence curves needing chevrons (tier 4) | 72 |
 | High/medium-confidence curves needing delineators (tier 3) | 51 |
 
-**Map-density check: fails** (`outputs/density.json`). Only 23% of curves have 4 or more mapped points (median spacing 17.7 m on curves). CurveSafe reports this up front: the ranking is a screening list for satellite or site verification, not a final verdict. It failed in every district we checked.
+The map-density check fails (`outputs/density.json`). Only 23% of curves have 4 or more mapped points (median spacing 17.7 m on curves). CurveSafe reports this up front, and the ranking is meant as a screening list for a satellite or site check. The check failed in every district we tried.
 
-**Blackspot sanity check: inconclusive** (`outputs/blackspot_check_*`). 5 of the 7 police-listed curve blackspots could be geocoded.
+The blackspot sanity check is inconclusive (`outputs/blackspot_check_*`). 5 of the 7 police-listed curve blackspots could be geocoded.
 
 | Rule | Sites with a flagged curve nearby | Random road points with one nearby |
 |---|---|---|
@@ -174,52 +168,52 @@ No hardware and no trained models are used.
 
 The list dates from 2013–15 and place-name geocoding is uncertain by 0.5–2 km, so it can neither support nor contradict the ranking. Official MoRTH blackspot records with coordinates are needed.
 
-**Automated tests:** 91 pytest tests covering curve detection and fitting, safe speeds, the approach-speed cap, ranking, validation metrics, the blackspot check and the dashboard helpers. Synthetic tests show the Kasa fit underestimates tight radii on noisy vertices (about −7% at R = 50 m with 2 m noise).
+There are 91 pytest tests, covering curve detection and fitting, safe speeds, the approach-speed cap, ranking, validation metrics, the blackspot check and the dashboard helpers. Synthetic tests show the Kasa fit underestimates tight radii on noisy vertices (about −7% at R = 50 m with 2 m noise).
 
-**Not yet measured:**
+Not yet measured:
 - No GPS drive logged yet, so all demo speeds are modelled (`outputs/traversals.csv` is empty).
 - The radius-accuracy test is built but has not been run (`outputs/metrics.md`), so we report no detection or radius accuracy.
 
-**Where it fails:**
-- **Sparse maps.** Curves drawn with few points get low-confidence radii.
-- **Ghat roads.** On ghat roads (tested on Kolli Hills) hairpins are found correctly, but the approach-speed model, fitted to plain-terrain two-lane highways, over-states approach speeds.
-- **Village roads.** On village "unclassified" roads the top hits included field-boundary farm tracks.
-- **Curves are split at OSM junctions.**
-- **Assumptions, not from a standard:**
+Where it fails:
+- Sparse maps: curves drawn with few points get low-confidence radii.
+- Ghat roads: on ghat roads (tested on Kolli Hills) hairpins are found correctly, but the approach-speed model, fitted to plain-terrain two-lane highways, over-states approach speeds.
+- Village roads: on village "unclassified" roads the top hits included field-boundary farm tracks.
+- Curves are split at OSM junctions.
+- Four values are our own assumptions rather than from a standard:
   - acceleration 1.0 m/s²;
   - junction exit speed 20 km/h;
   - the 15 m tight-corner cut-off;
   - the 60 m split distance.
-- **Not measured, not a friction limit.** V_safe is the IRC design equation, not a measured friction limit. Superelevation is unknown, so a band is used. One logged drive is one driver's speed, not V85.
+- V_safe comes from the IRC design equation rather than a measured friction limit. Superelevation is unknown, so a band is used. One logged drive is one driver's speed, not V85.
 
-Chevrons reduced dark-condition crashes on curves by 24.5% in a US federal evaluation (FHWA-HRT-09-045). This is US evidence and is not claimed as an Indian prediction. Full citations: [curvesafe-research.md](curvesafe-research.md).
+Chevrons reduced dark-condition crashes on curves by 24.5% in a US federal evaluation (FHWA-HRT-09-045). That is US evidence, and we do not claim the same reduction for India. Full citations: [curvesafe-research.md](curvesafe-research.md).
 
 ## 7. Demo and pitch links
 
-- **Demo video (1:40):** https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing
-- **Pitch deck:** [submission/deck/curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) (HTML version: [curvesafe-deck.html](submission/deck/curvesafe-deck.html), arrow keys to navigate)
-- **Idea submission:** [submission/curvesafe-idea.pdf](submission/curvesafe-idea.pdf) (source: [idea.md](submission/idea.md))
-- **Video script:** [submission/video-script.md](submission/video-script.md)
-- **Code:** https://github.com/Mramaran/curvesafe
+- Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing
+- Pitch deck: [submission/deck/curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) (HTML version: [curvesafe-deck.html](submission/deck/curvesafe-deck.html), arrow keys to navigate)
+- Idea submission: [submission/curvesafe-idea.pdf](submission/curvesafe-idea.pdf) (source: [idea.md](submission/idea.md))
+- Video script: [submission/video-script.md](submission/video-script.md)
+- Code: https://github.com/Mramaran/curvesafe
 
 ## 8. Team
 
-**Ember Syndicate**
+Ember Syndicate
 
 | Member | Contribution |
 |---|---|
-| Thirumaran S L | _to be added_ |
-| Agila T | _to be added_ |
-| Bharathy K | _to be added_ |
-| Nirmal Raj S | _to be added_ |
+| Thirumaran S L | Curve detection and radius fitting, the processing pipeline and command-line tool |
+| Agila T | Safe-speed and approach-speed models; IRC, MoRTH and research sources behind every config value |
+| Bharathy K | Web dashboard and Streamlit app; demo video |
+| Nirmal Raj S | Validation and the blackspot check, project data; idea document and pitch deck |
 
 ## Credits
 
-**Data:** map data © OpenStreetMap contributors, ODbL; satellite base layer Esri World Imagery.
+Data: map data © OpenStreetMap contributors, ODbL; satellite base layer Esri World Imagery.
 
-**Libraries:** osmnx (MIT); geopandas, shapely, numpy, pandas (BSD); gpxpy (Apache-2.0); astral (Apache-2.0); Streamlit (Apache-2.0); folium, streamlit-folium (MIT); Leaflet (BSD-2-Clause); pytest (MIT).
+Libraries: osmnx (MIT); geopandas, shapely, numpy, pandas (BSD); gpxpy (Apache-2.0); astral (Apache-2.0); Streamlit (Apache-2.0); folium, streamlit-folium (MIT); Leaflet (BSD-2-Clause); pytest (MIT).
 
-**Methods:** Li et al. 2012; Bíl et al. 2018; IRC:38-1988 and IRC:73; MUTCD 11th edition; Tottadi & Mehar 2024; Srinivasan et al. 2009 (FHWA).
+Methods: Li et al. 2012; Bíl et al. 2018; IRC:38-1988 and IRC:73; MUTCD 11th edition; Tottadi & Mehar 2024; Srinivasan et al. 2009 (FHWA).
 
 ## Repository layout
 

@@ -67,6 +67,10 @@ h3 { font-size: 40px; font-weight: 600; line-height: 1.15; }
 .cards.big .card { padding: 48px 44px 56px; gap: 24px; }
 .cards.big h3 { font-size: 44px; }
 .cards.big .body { font-size: 32px; }
+.cards.big.four { gap: 24px; }
+.cards.big.four .card { padding: 40px 32px 44px; gap: 20px; }
+.cards.big.four h3 { font-size: 34px; }
+.cards.big.four .body { font-size: 27px; }
 
 table { width: 100%; margin-top: 48px; border-collapse: collapse; font-size: 28px; color: var(--color-ink); }
 th { text-align: left; font-weight: 600; padding: 18px 20px; border-bottom: 3px solid var(--color-ink); }
@@ -133,7 +137,7 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
   </svg>
   <p class="eyebrow">IIT Madras Road Safety Hackathon 2027 · Safer Speeds on Rural Roads and Highways</p>
   <h1 style="width:1040px;">Find the deadly curves before anyone dies on them.</h1>
-  <p class="lead" style="width:1000px;">CurveSafe — open maps and a phone rank every rural curve by the speed drop it demands.</p>
+  <p class="lead" style="width:1000px;">CurveSafe ranks every rural curve by the speed drop it demands — before the first crash, with open maps and any phone, no hardware.</p>
   <p class="foot">Team Ember Syndicate · Thirumaran S L · Agila T · Bharathy K · Nirmal Raj S</p>
 </div>
 
@@ -239,7 +243,7 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
 
 <!-- 8 · Honest results -->
 <div class="slide">
-  <p class="eyebrow">Honest results</p>
+  <p class="eyebrow">Current stage · working proof of concept</p>
   <h2>What we have shown, and what we have not.</h2>
   <div class="cards big animate-stagger">
     <div class="card red"><h3>Map data is the limit</h3><p class="body">Only 23% of curves in the demo district are drawn with 4 or more points. CurveSafe says so up front: the ranking is a screening list for a satellite or site check.</p></div>
@@ -252,19 +256,33 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
 
 <!-- 9 · Deployment -->
 <div class="slide accent">
-  <p class="eyebrow">Deployment</p>
-  <h2>Who uses it, and what it costs.</h2>
-  <div class="cards big animate-stagger">
+  <p class="eyebrow">Deployment and scale</p>
+  <h2>Who uses it, what it costs, how it scales.</h2>
+  <div class="cards big four animate-stagger">
     <div class="card"><h3>District Road Safety Committee · PWD</h3><p class="body">A ranked work order of curves and treatments for their own roads, as a CSV they can cost by tier.</p></div>
     <div class="card"><h3>State bus fleets (STUs)</h3><p class="body">An in-cab “curve ahead, slow to X” warning. Their GPS logs turn modelled speeds into measured ones.</p></div>
     <div class="card"><h3>Cost</h3><p class="body">Open map data, open-source code and a laptop. No hardware to buy for each district.</p></div>
+    <div class="card"><h3>Scale</h3><p class="body">Any district or state with OpenStreetMap roads: change one line of config. The map check flags where data is too sparse to trust.</p></div>
   </div>
   <p class="page">9</p>
 </div>
 
-<!-- 10 · Next -->
+<!-- 10 · Team -->
+<div class="slide sand">
+  <p class="eyebrow">Team</p>
+  <h2>Ember Syndicate</h2>
+  <div class="cards big four animate-stagger">
+    <div class="card red"><h3>Thirumaran S L</h3><p class="body">Role: to be added</p></div>
+    <div class="card amber"><h3>Agila T</h3><p class="body">Role: to be added</p></div>
+    <div class="card blue"><h3>Bharathy K</h3><p class="body">Role: to be added</p></div>
+    <div class="card"><h3>Nirmal Raj S</h3><p class="body">Role: to be added</p></div>
+  </div>
+  <p class="page">10</p>
+</div>
+
+<!-- 11 · Roadmap -->
 <div class="slide dark">
-  <p class="eyebrow">Next 30 days</p>
+  <p class="eyebrow">Roadmap · next 30 days</p>
   <h2>From screening list to verified pilot.</h2>
   <div class="row animate-stagger" style="gap:24px; margin-top:96px;">
     <div class="step"><p class="k">1</p><p class="t">One corridor drive</p><p class="d">Phone GPS logs give measured approach speeds</p></div>
@@ -272,7 +290,7 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
     <div class="step"><p class="k">3</p><p class="t">Official blackspot data</p><p class="d">MoRTH records with coordinates for real validation</p></div>
     <div class="step"><p class="k">4</p><p class="t">District pilot</p><p class="d">Signs on the top curves, crashes tracked over time</p></div>
   </div>
-  <p class="lead" style="margin-top:120px; font-size:56px; color:var(--color-on-dark);">Open data, open source, ready for a district pilot.</p>
+  <p class="lead" style="margin-top:96px; font-size:40px; width:1600px; color:var(--color-on-dark);"><span style="color:var(--color-primary); font-weight:600;">Support needed:</span> one district's go-ahead for a pilot, MoRTH blackspot records with coordinates, and GPS logs from a state bus fleet.</p>
   <p class="foot">github.com/Mramaran/curvesafe · Team Ember Syndicate</p>
 </div>
 
@@ -280,7 +298,7 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
 
 <div class="nav-controls">
   <button class="nav-btn" onclick="prevSlide()" aria-label="Previous slide">←</button>
-  <span class="slide-counter"><span id="current">1</span> / <span id="total">10</span></span>
+  <span class="slide-counter"><span id="current">1</span> / <span id="total">11</span></span>
   <button class="nav-btn" onclick="nextSlide()" aria-label="Next slide">→</button>
 </div>
 

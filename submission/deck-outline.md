@@ -1,4 +1,4 @@
-# CurveSafe: pitch deck outline (10 slides)
+# CurveSafe: pitch deck outline (first plan, 10 slides; the final deck has 11, adding a team slide)
 
 1. **Find the deadly curves before anyone dies on them.**
    - CurveSafe: open maps plus a phone.

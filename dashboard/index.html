@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CurveSafe — rural curve speed audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg: #101315; --panel: #171B1E; --panel-2: #1E2326; --line: #2C3337; --line-soft: #242A2E;
+  --text: #F4F1EA; --muted: #A9A498; --faint: #7D796F;
+  --amber: #F2B705; --on-amber: #1E2326;
+  --t0: #8C8F91; --t1: #E8C547; --t2: #E89A2E; --t3: #D65F2E; --t4: #C0394D;
+  --good: #57B47F; --bad: #E05A5A; --info: #5B9BD5;
+  --radius: 10px; --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --sans: 'Fira Sans', Arial, sans-serif; --mono: 'Fira Code', 'DejaVu Sans Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font: 15px/1.45 var(--sans); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.app { height: 100vh; display: grid; grid-template-rows: auto auto 1fr; }
+
+/* Header */
+header { display: flex; align-items: center; gap: var(--sp-5); padding: var(--sp-3) var(--sp-5); border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: flex; align-items: center; gap: var(--sp-3); }
+.brand svg { width: 44px; height: 28px; }
+.brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+.brand .sub { font-size: 13px; color: var(--muted); }
+.place { margin-left: auto; text-align: right; font-size: 13px; color: var(--muted); }
+.place b { color: var(--text); font-weight: 600; font-size: 15px; }
+
+/* KPI strip */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.6fr); gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: var(--bg); border-bottom: 1px solid var(--line-soft); }
+.kpi { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--kc, var(--line)); }
+.kpi .label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; white-space: nowrap; }
+.kpi .value { font-family: var(--mono); font-size: 30px; font-weight: 600; line-height: 1.15; margin-top: 2px; }
+.kpi .hint { font-size: 12px; color: var(--faint); }
+.kpi.quality { display: flex; gap: var(--sp-3); align-items: center; }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.4px; white-space: nowrap; }
+.badge.fail { background: rgba(224,90,90,0.15); color: #F08A8A; border: 1px solid rgba(224,90,90,0.45); }
+.badge.pass { background: rgba(87,180,127,0.15); color: #86D3A7; border: 1px solid rgba(87,180,127,0.45); }
+.quality p { font-size: 13px; color: var(--muted); }
+.quality p b { color: var(--text); }
+
+/* Main */
+main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; min-height: 0; }
+.mapwrap { position: relative; min-height: 0; }
+#map { position: absolute; inset: 0; background: #0c0f11; }
+.mapbar { position: absolute; z-index: 500; top: var(--sp-3); left: var(--sp-3); right: var(--sp-3); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; pointer-events: none; }
+.mapbar > * { pointer-events: auto; }
+.chips { display: flex; gap: 6px; background: rgba(23,27,30,0.92); border: 1px solid var(--line); border-radius: 999px; padding: 5px; backdrop-filter: blur(6px); }
+.chip { border: 1px solid transparent; background: transparent; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; min-height: 32px; color: var(--muted); transition: background 150ms, color 150ms; }
+.chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.chip[aria-pressed="true"] { background: var(--panel-2); color: var(--text); border-color: var(--line); }
+.chip:hover { color: var(--text); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; background: rgba(23,27,30,0.92); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; min-height: 42px; }
+.toggle input { accent-color: var(--amber); width: 16px; height: 16px; }
+.layers { margin-left: auto; }
+.legend { position: absolute; z-index: 500; left: var(--sp-3); bottom: var(--sp-3); background: rgba(23,27,30,0.92); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); font-size: 12px; color: var(--muted); display: flex; gap: var(--sp-3); align-items: center; }
+.legend .sw { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.legend .dash { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
+
+/* Side panel */
+aside { border-left: 1px solid var(--line); background: var(--panel); display: grid; grid-template-rows: auto auto 1fr; min-height: 0; }
+.search { padding: var(--sp-4) var(--sp-4) var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+.search label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; display: block; margin-bottom: 6px; }
+.search .field { display: flex; gap: var(--sp-2); }
+.search input { flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; min-height: 42px; font-family: var(--mono); }
+.search input::placeholder { color: var(--faint); font-family: var(--sans); }
+.btn { border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 8px 14px; min-height: 42px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; transition: background 150ms, border-color 150ms; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--amber); color: var(--on-amber); border-color: var(--amber); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn svg { width: 16px; height: 16px; }
+
+.tabs { display: flex; border-bottom: 1px solid var(--line-soft); padding: 0 var(--sp-4); }
+.tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 12px 4px; margin-right: var(--sp-5); cursor: pointer; color: var(--muted); font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--amber); }
+.tabpanel { overflow: auto; min-height: 0; padding: var(--sp-4); }
+.tabpanel[hidden] { display: none; }
+
+.empty { color: var(--muted); font-size: 14px; padding: var(--sp-5) 0; text-align: center; }
+.detail .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.detail h2 { font-family: var(--mono); font-size: 26px; font-weight: 600; }
+.treat { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+.meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.gauge { margin: var(--sp-5) 0 var(--sp-4); }
+.gauge .bar { position: relative; height: 14px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); }
+.gauge .safe { position: absolute; top: -1px; bottom: -1px; background: rgba(87,180,127,0.35); border: 1px solid rgba(87,180,127,0.8); border-radius: 7px; }
+.gauge .gap { position: absolute; top: 4px; height: 4px; background: var(--c); border-radius: 2px; }
+.gauge .mark { position: absolute; top: -8px; width: 3px; height: 28px; background: var(--c); border-radius: 2px; }
+.gauge .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); margin-top: 6px; font-family: var(--mono); }
+.gauge .cap { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.stat { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 8px; padding: var(--sp-2) var(--sp-3); }
+.stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat .v { font-family: var(--mono); font-size: 20px; font-weight: 600; }
+.stat .v small { font-size: 12px; color: var(--muted); font-weight: 400; }
+.prov { margin-top: var(--sp-3); font-size: 12px; color: var(--faint); line-height: 1.5; }
+.prov b { color: var(--muted); font-weight: 500; }
+.note { margin-top: var(--sp-3); font-size: 12px; color: var(--muted); background: var(--bg); border: 1px dashed var(--line); border-radius: 8px; padding: var(--sp-2) var(--sp-3); }
+
+.list-tools { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); font-size: 13px; color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 6px 6px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+td { padding: 7px 6px; border-bottom: 1px solid var(--line-soft); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.t { font-family: var(--sans); }
+tbody tr { cursor: pointer; transition: background 120ms; }
+tbody tr:hover, tbody tr[aria-selected="true"] { background: var(--panel-2); }
+tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 3px 0 0 var(--amber); }
+.tdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+.conf-low { color: var(--faint); }
+
+.leaflet-container { font-family: var(--sans); }
+.leaflet-tooltip.cs-tip { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.4); font-size: 12px; padding: 6px 10px; }
+.leaflet-tooltip.cs-tip::before { display: none; }
+.leaflet-control-attribution { background: rgba(16,19,21,0.8) !important; color: var(--faint) !important; }
+.leaflet-control-attribution a { color: var(--muted) !important; }
+.leaflet-bar a { background: var(--panel) !important; color: var(--text) !important; border-color: var(--line) !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; } aside { border-left: none; border-top: 1px solid var(--line); } .kpis { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 88 56" aria-hidden="true"><polyline points="6,6 24,28 6,50" fill="none" stroke="#F2B705" stroke-width="10"/><polyline points="34,6 52,28 34,50" fill="none" stroke="#F2B705" stroke-width="10" opacity=".7"/><polyline points="62,6 80,28 62,50" fill="none" stroke="#F2B705" stroke-width="10" opacity=".45"/></svg>
+      <div><h1>CurveSafe</h1><div class="sub">Rural curve speed audit · IRC design-equation advisory speeds</div></div>
+    </div>
+    <div class="place"><b id="place">Loading…</b><div id="fetched"></div></div>
+  </header>
+
+  <section class="kpis" aria-label="District summary">
+    <div class="kpi" style="--kc: var(--muted)"><div class="label">Curves found</div><div class="value" id="k-curves">–</div><div class="hint" id="k-edges"></div></div>
+    <div class="kpi" style="--kc: var(--t4)"><div class="label">Need chevrons</div><div class="value" id="k-t4">–</div><div class="hint">well-mapped, tier 4</div></div>
+    <div class="kpi" style="--kc: var(--t3)"><div class="label">Need delineators</div><div class="value" id="k-t3">–</div><div class="hint">well-mapped, tier 3</div></div>
+    <div class="kpi" style="--kc: var(--info)"><div class="label">Tight corners</div><div class="value" id="k-tight">–</div><div class="hint">junction-type, site review</div></div>
+    <div class="kpi" style="--kc: var(--t1)"><div class="label">Measured passes</div><div class="value" id="k-pass">–</div><div class="hint" id="k-pass-hint">from logged drives</div></div>
+    <div class="kpi quality" style="--kc: var(--bad)" id="k-quality">
+      <div><div class="label">Map detail check</div><div id="q-badge" style="margin-top:6px"></div></div>
+      <p id="q-text">–</p>
+    </div>
+  </section>
+
+  <main>
+    <div class="mapwrap">
+      <div id="map" role="region" aria-label="Map of curves coloured by treatment tier"></div>
+      <div class="mapbar">
+        <div class="chips" role="group" aria-label="Show treatment tiers" id="tier-chips"></div>
+        <label class="toggle"><input type="checkbox" id="wellmapped" checked> Well-mapped only</label>
+        <div class="chips layers" role="group" aria-label="Base map">
+          <button class="chip" data-layer="sat" aria-pressed="true">Satellite</button>
+          <button class="chip" data-layer="osm" aria-pressed="false">Streets</button>
+        </div>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><span class="sw" style="background:var(--t4)"></span>Chevrons</span>
+        <span><span class="sw" style="background:var(--t3)"></span>Delineators</span>
+        <span><span class="sw" style="background:var(--t2)"></span>Advisory plate</span>
+        <span><span class="sw" style="background:var(--t1)"></span>Warning sign</span>
+        <span><span class="sw dash"></span>Low confidence</span>
+      </div>
+    </div>
+
+    <aside>
+      <div class="search">
+        <label for="q">Go to curve</label>
+        <div class="field">
+          <input id="q" list="curve-ids" placeholder="Type a curve id, e.g. C0407" autocomplete="off" spellcheck="false">
+          <button class="btn" id="go" aria-label="Go to curve">Go</button>
+        </div>
+        <datalist id="curve-ids"></datalist>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-curve" aria-selected="true" aria-controls="p-curve">Curve</button>
+        <button class="tab" role="tab" id="tab-order" aria-selected="false" aria-controls="p-order">Work order</button>
+      </div>
+      <div class="tabpanel" id="p-curve" role="tabpanel" aria-labelledby="tab-curve">
+        <div class="empty" id="detail-empty">Select a curve on the map, in the work order, or type its id above.</div>
+        <div class="detail" id="detail" hidden></div>
+      </div>
+      <div class="tabpanel" id="p-order" role="tabpanel" aria-labelledby="tab-order" hidden>
+        <div class="list-tools"><span id="order-count"></span><button class="btn primary" id="export">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Download CSV</button></div>
+        <table aria-label="Work order: curves ranked by treatment tier and speed drop">
+          <thead><tr><th>#</th><th>Curve</th><th>Treatment</th><th>Drop</th><th>R (m)</th><th>Conf.</th></tr></thead>
+          <tbody id="order"></tbody>
+        </table>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const OUT = '../outputs/';
+const TIER = { 0: { name: 'None', c: 'var(--t0)', hex: '#8C8F91' }, 1: { name: 'Warning sign', c: 'var(--t1)', hex: '#E8C547' },
+  2: { name: 'Advisory plate', c: 'var(--t2)', hex: '#E89A2E' }, 3: { name: 'Delineators', c: 'var(--t3)', hex: '#D65F2E' },
+  4: { name: 'Chevrons', c: 'var(--t4)', hex: '#C0394D' } };
+const state = { tiers: new Set([2, 3, 4]), wellMapped: true, selected: null };
+const fmt = (v, d = 0) => (v === null || v === undefined || !isFinite(v)) ? '–' : Number(v).toFixed(d);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+const map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true });
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  { maxZoom: 19, attribution: 'Imagery © Esri · Roads © OpenStreetMap contributors' }).addTo(map);
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+let curves = [], layer, halo, byId = new Map();
+
+function isTight(p) { return p.tight_corner === true || p.tight_corner === 'True'; }
+function treatment(p) { return isTight(p) ? 'Tight corner — site review' : (TIER[p.tier]?.name ?? '–'); }
+function visible(p) { return !isTight(p) && state.tiers.has(p.tier) && (!state.wellMapped || p.confidence !== 'low'); }
+
+function style(f) {
+  const p = f.properties, low = p.confidence === 'low';
+  return { color: TIER[p.tier].hex, weight: p.curve_id === state.selected ? 10 : (low ? 3 : 5), opacity: low ? 0.6 : 0.95,
+    dashArray: low ? '5 6' : null, lineCap: 'round' };
+}
+
+function draw() {
+  if (layer) layer.remove();
+  layer = L.geoJSON({ type: 'FeatureCollection', features: curves.filter(f => visible(f.properties)) }, {
+    style,
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindTooltip(`<b>${esc(p.curve_id)}</b> · ${esc(treatment(p))}<br>R ${fmt(p.radius_m)} m · drop ${fmt(p.gap_kmh)} km/h`,
+        { className: 'cs-tip', sticky: true });
+      l.on('click', () => select(p.curve_id, false));
+    }
+  }).addTo(map);
+  renderOrder();
+}
+
+function select(id, fly = true) {
+  const f = byId.get(id);
+  if (!f) { document.getElementById('q').setCustomValidity('No curve with that id'); document.getElementById('q').reportValidity(); return; }
+  document.getElementById('q').setCustomValidity('');
+  state.selected = id;
+  const p = f.properties;
+  if (halo) halo.remove();
+  halo = L.geoJSON(f, { style: { color: '#7FE3FF', weight: 26, opacity: 0.5, lineCap: 'round' }, interactive: false }).addTo(map);
+  if (!state.tiers.has(p.tier) || (state.wellMapped && p.confidence === 'low')) {
+    L.geoJSON(f, { style: { color: TIER[p.tier].hex, weight: 10, lineCap: 'round' }, interactive: false }).addTo(halo);
+  }
+  if (fly) { const b = L.geoJSON(f).getBounds(); map.flyToBounds(b.pad(6), { maxZoom: 17, duration: 1.1 }); }
+  layer && layer.setStyle(style);
+  layer && layer.bringToFront();
+  history.replaceState(null, '', `?curve=${encodeURIComponent(id)}`);
+  renderDetail(p);
+  showTab('curve');
+  document.querySelectorAll('#order tr').forEach(tr => tr.setAttribute('aria-selected', tr.dataset.id === id));
+}
+
+function renderDetail(p) {
+  const c = isTight(p) ? 'var(--info)' : TIER[p.tier].c;
+  const lo = p.v_safe_low, hi = p.v_safe_high, v = p.speed_in, max = Math.max(90, Math.ceil((v || 0) / 10) * 10 + 10);
+  const pct = x => `${Math.max(0, Math.min(100, (x / max) * 100))}%`;
+  const ticks = [0, max / 4, max / 2, (3 * max) / 4, max].map(x => `<span>${Math.round(x)}</span>`).join('');
+  const el = document.getElementById('detail');
+  el.innerHTML = `
+    <div class="head"><h2>${esc(p.curve_id)}</h2><span class="treat" style="--c:${c}">Tier ${p.tier} · ${esc(treatment(p))}</span></div>
+    <div class="meta">Rank ${p.rank} of ${curves.length} · ${esc(p.highway)} road · ${esc(p.confidence)} confidence (${p.n_vertices} mapped points)</div>
+    <div class="gauge" style="--c:${c}" aria-label="Safe speed ${fmt(lo)} to ${fmt(hi)} km/h, approach ${fmt(v)} km/h">
+      <div class="cap"><span>Safe <b class="num">${fmt(lo)}–${fmt(hi)}</b> km/h</span><span>Approach <b class="num">${fmt(v)}</b> km/h</span></div>
+      <div class="bar">
+        <div class="safe" style="left:${pct(lo)}; width:calc(${pct(hi)} - ${pct(lo)})"></div>
+        ${isFinite(v) && v > hi ? `<div class="gap" style="left:${pct(hi)}; width:calc(${pct(v)} - ${pct(hi)})"></div>` : ''}
+        <div class="mark" style="left:calc(${pct(v)} - 1px)"></div>
+      </div>
+      <div class="scale">${ticks}</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Speed drop needed</div><div class="v">${fmt(p.gap_kmh)} <small>km/h</small></div></div>
+      <div class="stat"><div class="k">Radius</div><div class="v">${fmt(p.radius_m)} <small>m · turns ${fmt(p.deflection_deg)}°</small></div></div>
+      <div class="stat"><div class="k">Straight before</div><div class="v">${fmt(p.tangent_before_m)} <small>m</small></div></div>
+      <div class="stat"><div class="k">Straight after</div><div class="v">${fmt(p.tangent_after_m)} <small>m</small></div></div>
+    </div>
+    <div class="prov"><b>Approach speed (${esc(p.speed_source)}):</b> ${esc(p.speed_provenance)}<br>
+      <b>Safe speed:</b> IRC design equation V = √(127·R·(e+f)), f = 0.15, e = 0–0.07.</div>
+    ${p.confidence === 'low' ? '<div class="note">Low confidence: OpenStreetMap draws this curve with few points. Check it on satellite imagery before acting.</div>' : ''}`;
+  el.hidden = false;
+  document.getElementById('detail-empty').hidden = true;
+}
+
+function orderRows() {
+  return curves.map(f => f.properties).filter(visible).sort((a, b) => a.rank - b.rank);
+}
+
+function renderOrder() {
+  const rows = orderRows();
+  document.getElementById('order-count').textContent = `${rows.length} curves in view`;
+  document.getElementById('order').innerHTML = rows.slice(0, 300).map(p => `
+    <tr data-id="${esc(p.curve_id)}" tabindex="0" aria-selected="${p.curve_id === state.selected}">
+      <td>${p.rank}</td><td>${esc(p.curve_id)}</td>
+      <td class="t"><span class="tdot" style="--c:${TIER[p.tier].c}"></span>${esc(TIER[p.tier].name)}</td>
+      <td>${fmt(p.gap_kmh)}</td><td>${fmt(p.radius_m)}</td><td class="t ${p.confidence === 'low' ? 'conf-low' : ''}">${esc(p.confidence)}</td>
+    </tr>`).join('');
+}
+
+function exportCsv() {
+  const cols = ['rank', 'curve_id', 'treatment', 'tier', 'gap_kmh', 'radius_m', 'v_safe_low', 'v_safe_high', 'speed_in',
+    'speed_source', 'confidence', 'tangent_before_m', 'tangent_after_m', 'highway', 'lat', 'lon'];
+  const lines = [cols.join(',')];
+  for (const p of orderRows()) {
+    const f = byId.get(p.curve_id), mid = f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)];
+    const row = { ...p, treatment: treatment(p), lat: mid[1].toFixed(6), lon: mid[0].toFixed(6) };
+    lines.push(cols.map(k => { const s = String(row[k] ?? ''); return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(','));
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })),
+    download: 'curvesafe_work_order.csv' });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function showTab(name) {
+  for (const t of ['curve', 'order']) {
+    document.getElementById(`tab-${t}`).setAttribute('aria-selected', t === name);
+    document.getElementById(`p-${t}`).hidden = t !== name;
+  }
+}
+
+function buildChips() {
+  const box = document.getElementById('tier-chips');
+  box.innerHTML = [4, 3, 2, 1, 0].map(t => `<button class="chip" data-tier="${t}" aria-pressed="${state.tiers.has(t)}" style="--c:${TIER[t].c}">
+    <span class="dot"></span>${TIER[t].name}</button>`).join('');
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-tier]'); if (!b) return;
+    const t = +b.dataset.tier; state.tiers.has(t) ? state.tiers.delete(t) : state.tiers.add(t);
+    b.setAttribute('aria-pressed', state.tiers.has(t)); draw();
+  });
+}
+
+async function main() {
+  const [gj, meta, dens] = await Promise.all([fetch(OUT + 'curves.geojson').then(r => r.json()),
+    fetch(OUT + 'run_meta.json').then(r => r.json()), fetch(OUT + 'density.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
+  curves = gj.features; curves.forEach(f => byId.set(f.properties.curve_id, f));
+  const P = curves.map(f => f.properties), good = P.filter(p => p.confidence !== 'low' && !isTight(p));
+  document.getElementById('place').textContent = meta.place;
+  document.getElementById('fetched').textContent = `OpenStreetMap data of ${String(meta.osm_fetched_utc).slice(0, 10)} · run ${String(meta.generated_utc).slice(0, 10)}`;
+  document.getElementById('k-curves').textContent = P.length.toLocaleString('en-IN');
+  document.getElementById('k-edges').textContent = `on ${meta.n_edges.toLocaleString('en-IN')} road segments`;
+  document.getElementById('k-t4').textContent = good.filter(p => p.tier === 4).length;
+  document.getElementById('k-t3').textContent = good.filter(p => p.tier === 3).length;
+  document.getElementById('k-tight').textContent = P.filter(isTight).length;
+  document.getElementById('k-pass').textContent = meta.n_traversals;
+  document.getElementById('k-pass-hint').textContent = meta.n_traversals ? 'from logged drives' : 'speeds modelled until drives are logged';
+  if (dens) {
+    const ok = dens.passed;
+    document.getElementById('k-quality').style.setProperty('--kc', ok ? 'var(--good)' : 'var(--bad)');
+    document.getElementById('q-badge').innerHTML = `<span class="badge ${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</span>`;
+    document.getElementById('q-text').innerHTML = `<b>${Math.round(dens.share_curves_ge4_vertices * 100)}%</b> of curves drawn with 4+ points (need 60%), median spacing <b>${dens.median_vertex_spacing_curved_m.toFixed(1)} m</b>. ${ok ? '' : 'Treat the ranking as a screening list.'}`;
+  }
+  document.getElementById('curve-ids').innerHTML = P.slice().sort((a, b) => a.rank - b.rank).slice(0, 2500)
+    .map(p => `<option value="${esc(p.curve_id)}">${esc(treatment(p))} · R ${fmt(p.radius_m)} m</option>`).join('');
+  buildChips();
+  draw();
+  map.fitBounds(L.geoJSON(gj).getBounds(), { padding: [20, 20] });
+  const want = new URLSearchParams(location.search).get('curve');
+  if (want && byId.has(want)) setTimeout(() => select(want), 400);
+}
+
+document.getElementById('wellmapped').addEventListener('change', e => { state.wellMapped = e.target.checked; draw(); });
+document.getElementById('go').addEventListener('click', () => select(document.getElementById('q').value.trim().toUpperCase()));
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') select(e.target.value.trim().toUpperCase()); });
+document.getElementById('q').addEventListener('change', e => { if (byId.has(e.target.value.trim().toUpperCase())) select(e.target.value.trim().toUpperCase()); });
+document.getElementById('export').addEventListener('click', exportCsv);
+document.getElementById('tab-curve').addEventListener('click', () => showTab('curve'));
+document.getElementById('tab-order').addEventListener('click', () => showTab('order'));
+document.getElementById('order').addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) select(tr.dataset.id); });
+document.getElementById('order').addEventListener('keydown', e => { const tr = e.target.closest('tr'); if (tr && e.key === 'Enter') select(tr.dataset.id); });
+document.querySelectorAll('[data-layer]').forEach(b => b.addEventListener('click', () => {
+  const s = b.dataset.layer === 'sat'; (s ? osm : sat).remove(); (s ? sat : osm).addTo(map); layer && layer.bringToFront();
+  document.querySelectorAll('[data-layer]').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+main().catch(err => { document.getElementById('place').textContent = 'Could not load outputs — run: python -m curvesafe run'; console.error(err); });
+</script>
+</body>
+</html>

@@ -31,6 +31,14 @@ Set `place:` in `config.yaml` (for example `"<District> district, Tamil Nadu, In
 .venv/bin/streamlit run app.py
 ```
 
+**Web dashboard (for demos):** serve the project root and open the page, which reads `outputs/` directly:
+
+```bash
+.venv/bin/python -m http.server 8600
+```
+
+Then open http://localhost:8600/dashboard/ (add `?curve=C0407` to open on a curve). It shows the district KPIs, the map-detail check, a satellite map coloured by treatment tier, curve details with a safe-speed gauge, and the work order with CSV export.
+
 `run` writes `outputs/`:
 - `curves.geojson`, `ranking.csv` (the work order) and `traversals.csv`;
 - `drive_tracks.geojson`, `metrics.md` and `run_meta.json`.

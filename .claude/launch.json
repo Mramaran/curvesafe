@@ -6,6 +6,12 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": ["-c", "CURVESAFE_OUTPUTS=\"${CURVESAFE_OUTPUTS:-outputs}\" .venv/bin/streamlit run app.py --server.port 8501 --server.headless true"],
       "port": 8501
+    },
+    {
+      "name": "curvesafe-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", ".venv/bin/python -m http.server 8600 --bind 127.0.0.1"],
+      "port": 8600
     }
   ]
 }

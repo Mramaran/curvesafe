@@ -6,7 +6,6 @@
 <title>CurveSafe — IIT Madras Road Safety Hackathon 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root {
   --color-ink: #1E2326;
@@ -91,6 +90,8 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
 .kv .k2 { color: var(--color-ink-soft); }
 .kv .v2 { font-weight: 600; }
 .verdict { background: var(--color-orange); color: var(--color-paper); font-size: 32px; font-weight: 600; padding: 20px 28px; margin-top: 28px; }
+
+.shot { object-fit: cover; object-position: top left; border-radius: 10px; box-shadow: 0 10px 30px rgba(30,35,38,0.25); background: #101315; }
 
 /* Arrival animation */
 .slide.active .animate-stagger > * { animation: fadeUp 0.55s ease-out both; }
@@ -200,40 +201,39 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
   <p class="page">5</p>
 </div>
 
-<!-- 6 · Demo -->
+<!-- 6 · Demo: live dashboard, whole district -->
 <div class="slide">
-  <div class="row" style="gap:64px; align-items:flex-start;">
-    <img src="img/district_map.png" alt="Map of Mayiladuthurai district’s main rural roads in grey, with tier 3 curves in orange, tier 4 curves in red, and two blue diamonds marking police-listed curve blackspots" style="width:640px; height:785px; object-fit:contain;">
-    <div class="grow" style="display:flex; flex-direction:column;">
-      <p class="eyebrow">Demo · Mayiladuthurai district, Tamil Nadu</p>
-      <h2>One district, ranked in seconds.</h2>
-      <p class="body" style="margin-top:24px;"><b style="color:var(--color-ink);">2,176 curves</b> on 2,605 main-road segments · <b style="color:var(--color-ink);">102 tight corners</b> sent for site review</p>
-      <p class="small" style="margin-top:28px; font-weight:600; color:var(--color-ink);">Well-mapped curves by treatment (high/medium confidence, 493 curves)</p>
-      <div style="position:relative; width:880px; height:330px; margin-top:8px;"><canvas id="tierChart" aria-label="Bar chart of well-mapped curves by treatment: none 255, warning sign 64, advisory plate 51, delineators 51, chevrons 72"></canvas></div>
-      <div class="legend"><span class="sw-red">■ Chevrons</span><span class="sw-orange">■ Delineators</span><span class="sw-blue">◆ Police-listed curve blackspot</span></div>
-      <p class="small" style="margin-top:12px;">OpenStreetMap data of 11 Dec 2026 · main rural roads · speeds modelled</p>
+  <p class="eyebrow">Live demo · Mayiladuthurai district, Tamil Nadu</p>
+  <h2>One district, ranked in seconds.</h2>
+  <div class="row" style="gap:48px; margin-top:40px; align-items:flex-start;">
+    <img class="shot" src="img/dash_district.jpg" alt="Screenshot of the CurveSafe dashboard Map tab: satellite view of Mayiladuthurai district with every flagged curve coloured by treatment tier, the tier slider and the Go to curve box" style="width:1150px; height:607px;">
+    <div class="grow animate-stagger" style="display:flex; flex-direction:column; gap:30px;">
+      <div class="stat"><p class="num" style="font-size:64px; color:var(--color-ink);">2,176</p><p class="label" style="font-size:26px;">curves on 2,605 main-road segments</p></div>
+      <div class="stat"><p class="num" style="font-size:64px;">72</p><p class="label" style="font-size:26px;">well-mapped curves need chevrons</p></div>
+      <div class="stat"><p class="num" style="font-size:64px; color:var(--color-orange);">51</p><p class="label" style="font-size:26px;">well-mapped curves need delineators</p></div>
+      <div class="stat"><p class="num" style="font-size:64px; color:var(--color-blue);">102</p><p class="label" style="font-size:26px;">tight corners sent for site review</p></div>
     </div>
   </div>
+  <p class="foot">Running dashboard · OpenStreetMap data of 11 Dec 2026 · main rural roads · speeds modelled · imagery: Esri</p>
   <p class="page">6</p>
 </div>
 
-<!-- 7 · One curve -->
+<!-- 7 · One curve: live dashboard, Go to curve C0407 -->
 <div class="slide sand">
-  <div class="row" style="gap:64px; align-items:flex-start;">
-    <img src="img/overlay_C0407.png" alt="Satellite image of a secondary road running beside a canal and turning north; the curve CurveSafe found is drawn in yellow and the OpenStreetMap road as a dashed white line" style="width:760px; height:775px; object-fit:contain;">
+  <p class="eyebrow">Live demo · Go to curve C0407</p>
+  <h2>A canal-side bend on a secondary road.</h2>
+  <div class="row" style="gap:48px; margin-top:40px; align-items:flex-start;">
+    <img class="shot" src="img/dash_curve.jpg" alt="Screenshot of the CurveSafe dashboard zoomed to curve C0407: satellite view of a road beside a canal turning north, the curve highlighted, a popup with its treatment and speeds, and a figures row reading radius 55, safe speed 32 to 39, approach 70, speed drop 30, tier 3" style="width:1004px; height:607px;">
     <div class="grow" style="display:flex; flex-direction:column;">
-      <p class="eyebrow">One curve, end to end</p>
-      <h2>A canal-side bend on a secondary road.</h2>
-      <div style="margin-top:36px;">
-        <div class="kv"><span class="k2">Radius (high confidence)</span><span class="v2">55 m, turns 69°</span></div>
-        <div class="kv"><span class="k2">Straight before / after</span><span class="v2">189 m / 324 m</span></div>
-        <div class="kv"><span class="k2">IRC safe speed</span><span class="v2">32–39 km/h</span></div>
-        <div class="kv"><span class="k2">Approach speed (modelled)</span><span class="v2">70 km/h</span></div>
-      </div>
-      <p class="verdict">Gap 30 km/h → Tier 3: add delineators</p>
-      <p class="small" style="margin-top:24px;">Yellow: curve found by CurveSafe · dashed: OSM road · Imagery: Esri World Imagery · curve C0407, 11.219° N, 79.661° E</p>
+      <div class="kv"><span class="k2">Radius (high confidence)</span><span class="v2">55 m, turns 69°</span></div>
+      <div class="kv"><span class="k2">Straight before / after</span><span class="v2">189 m / 324 m</span></div>
+      <div class="kv"><span class="k2">IRC safe speed</span><span class="v2">32–39 km/h</span></div>
+      <div class="kv"><span class="k2">Approach (modelled)</span><span class="v2">70 km/h</span></div>
+      <p class="verdict">Gap 30 km/h → delineators</p>
+      <p class="small" style="margin-top:20px;">Typing “C0407” in the dashboard’s Go to curve box zooms to the bend, highlights it and shows its numbers.</p>
     </div>
   </div>
+  <p class="foot">Screenshot of the running dashboard (localhost:8501/?curve=C0407) · 11.219° N, 79.661° E · imagery: Esri World Imagery</p>
   <p class="page">7</p>
 </div>
 
@@ -315,30 +315,6 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
   fit();
   showSlide(parseInt(location.hash.slice(1), 10) || 1);
 
-  // Well-mapped curves by treatment tier (outputs/ranking.csv, Mayiladuthurai, high/medium confidence, tight corners excluded)
-  if (window.Chart) {
-    new Chart(document.getElementById('tierChart'), {
-      type: 'bar',
-      data: {
-        labels: ['None', 'Warning sign', 'Advisory plate', 'Delineators', 'Chevrons'],
-        datasets: [{ data: [255, 64, 51, 51, 72],
-          backgroundColor: ['#B9B4A8', '#E6C25A', '#E0A23A', '#C2700F', '#B23A48'], borderWidth: 0 }]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false, animation: false,
-        layout: { padding: { top: 36 } },
-        plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: '#1E2326', font: { size: 24, family: 'Inter, Arial, sans-serif' } } },
-          y: { grid: { color: 'rgba(30,35,38,0.1)' }, ticks: { color: '#4A4F55', font: { size: 22, family: 'Inter, Arial, sans-serif' } } }
-        }
-      },
-      plugins: [{ id: 'labels', afterDatasetsDraw(c) {
-        const ctx = c.ctx; ctx.save(); ctx.font = '600 26px Inter, Arial'; ctx.fillStyle = '#1E2326'; ctx.textAlign = 'center';
-        c.getDatasetMeta(0).data.forEach((bar, i) => ctx.fillText(c.data.datasets[0].data[i], bar.x, bar.y - 10));
-        ctx.restore(); } }]
-    });
-  }
 </script>
 </body>
 </html>

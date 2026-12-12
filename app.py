@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 from streamlit_folium import st_folium
 
-from curvesafe.dashboard import curve_choices, curve_id_from_choice, focus_on
+from curvesafe.dashboard import choice_index, curve_choices, curve_id_from_choice, focus_on
 from curvesafe.rank import TREATMENTS
 from curvesafe.replay import upcoming_warning
 
@@ -91,7 +91,9 @@ with tab_map:
                 + " · dashed = low confidence", unsafe_allow_html=True)
     col_tier, col_go = st.columns([1, 2])
     min_tier = col_tier.slider("Show tiers from", 0, 4, 1)
-    choice = col_go.selectbox("Go to curve (type an id, e.g. C0407)", curve_choices(ranking), index=0)
+    options = curve_choices(ranking)
+    choice = col_go.selectbox("Go to curve (type an id, e.g. C0407)", options,
+                              index=choice_index(options, st.query_params.get("curve")))
     focus_id = curve_id_from_choice(choice)
 
     if focus_id:

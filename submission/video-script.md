@@ -32,7 +32,7 @@ Set up two windows:
 - **Terminal:** large font (about 20 pt), project folder open, screen cleared.
 - **Browser:** the dashboard at http://localhost:8501, zoomed so the whole map shows.
 
-For scene 3, use the Map tab's **Go to curve** box. Type `C0407` and press Enter. The map zooms to the canal-side bend on satellite imagery, highlights it, opens its popup, and shows its radius, safe speed, approach speed, speed drop and treatment underneath. Type `Whole` to return to the district view (scene 6).
+For scene 3, use the Map tab's **Go to curve** box. Type `C0407` and press Enter. The map zooms to the canal-side bend on satellite imagery, highlights it, opens its popup, and shows its radius, safe speed, approach speed, speed drop and treatment underneath. Type `Whole` to return to the district view (scene 6). Shortcut: http://localhost:8501/?curve=C0407 opens the dashboard straight on that curve.
 
 ## Script
 

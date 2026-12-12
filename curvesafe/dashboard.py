@@ -18,6 +18,15 @@ def curve_choices(ranking) -> list[str]:
     return [ALL_DISTRICT] + [_label(row) for _, row in ordered.iterrows()]
 
 
+def choice_index(choices: list[str], curve_id: str | None) -> int:
+    """Index of the option for curve_id (for example from ?curve=C0407), or 0 (whole district)."""
+    if curve_id:
+        for i, c in enumerate(choices):
+            if curve_id_from_choice(c) == curve_id:
+                return i
+    return 0
+
+
 def curve_id_from_choice(choice: str) -> str | None:
     return None if choice == ALL_DISTRICT else choice.split(" · ", 1)[0]
 

@@ -47,3 +47,11 @@ def test_focus_on_unknown_curve_raises():
     curves = gpd.GeoDataFrame({"curve_id": ["C0001"]}, geometry=[LineString([(0, 0), (1, 1)])], crs="EPSG:4326")
     with pytest.raises(KeyError):
         focus_on(curves, "C9999")
+
+
+def test_choice_index_for_curve_from_url():
+    from curvesafe.dashboard import choice_index
+    choices = curve_choices(ranking())
+    assert choice_index(choices, "C0002") == 2
+    assert choice_index(choices, None) == 0
+    assert choice_index(choices, "C9999") == 0       # unknown id falls back to the whole district

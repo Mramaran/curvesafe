@@ -1,0 +1,5 @@
+# Vercel serves only the static web dashboard and the demo outputs it reads.
+/*
+!/index.html
+!/dashboard
+!/outputs

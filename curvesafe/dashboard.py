@@ -6,9 +6,14 @@ FOCUS_ZOOM = 17
 
 
 def _label(row) -> str:
+    from curvesafe.rank import TREATMENTS
+
     r = row["radius_m"]
     radius = f"R {r:.0f} m" if isinstance(r, (int, float)) and math.isfinite(r) else "R n/a"
-    return f"{row['curve_id']} · rank {int(row['rank'])} · tier {int(row['tier'])} · {row['treatment']} · {radius}"
+    treatment = row["treatment"]
+    if not isinstance(treatment, str):          # CSV text "None" comes back as NaN
+        treatment = TREATMENTS.get(int(row["tier"]), "None")
+    return f"{row['curve_id']} · rank {int(row['rank'])} · tier {int(row['tier'])} · {treatment} · {radius}"
 
 
 def curve_choices(ranking) -> list[str]:

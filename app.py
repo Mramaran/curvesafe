@@ -34,7 +34,8 @@ st.caption("Speeds shown are IRC design-equation advisory speeds. Measured speed
 def load_outputs(folder: str):
     folder = Path(folder)
     curves = gpd.read_file(folder / "curves.geojson")
-    ranking = pd.read_csv(folder / "ranking.csv")
+    # Keep the treatment text "None" (tier 0) as text; only empty cells and "nan" are missing values.
+    ranking = pd.read_csv(folder / "ranking.csv", keep_default_na=False, na_values=["", "nan", "NaN"])
     tracks = gpd.read_file(folder / "drive_tracks.geojson") if (folder / "drive_tracks.geojson").exists() else None
     metrics = (folder / "metrics.md").read_text() if (folder / "metrics.md").exists() else ""
     meta = json.loads((folder / "run_meta.json").read_text()) if (folder / "run_meta.json").exists() else {}

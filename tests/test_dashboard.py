@@ -55,3 +55,11 @@ def test_choice_index_for_curve_from_url():
     assert choice_index(choices, "C0002") == 2
     assert choice_index(choices, None) == 0
     assert choice_index(choices, "C9999") == 0       # unknown id falls back to the whole district
+
+
+def test_curve_choice_label_tier0_treatment_read_as_nan():
+    # pandas reads the treatment text "None" as NaN; the label must still say "None"
+    r = ranking()
+    r.loc[r["curve_id"] == "C0003", "treatment"] = float("nan")
+    label = [c for c in curve_choices(r) if c.startswith("C0003")][0]
+    assert "nan" not in label and "· None ·" in label

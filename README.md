@@ -193,7 +193,7 @@ Chevrons reduced dark-condition crashes on curves by 24.5% in a US federal evalu
 - Live dashboard (demo district, no install): https://curvesafe.vercel.app
 - Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing
 - Pitch deck: [submission/deck/curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) (HTML version: [curvesafe-deck.html](submission/deck/curvesafe-deck.html), arrow keys to navigate)
-- Idea submission: [submission/curvesafe-idea.pdf](submission/curvesafe-idea.pdf) (source: [idea.md](submission/idea.md))
+- Idea submission: [submission/curvesafe-idea.pdf](submission/curvesafe-idea.pdf) (source: [idea.md](submission/idea.md); rebuild with `uv run --no-project --with markdown python submission/build_idea_pdf.py`)
 - Video script: [submission/video-script.md](submission/video-script.md)
 - Code: https://github.com/Mramaran/curvesafe
 

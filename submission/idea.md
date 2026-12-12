@@ -43,7 +43,7 @@ CurveSafe is open-source Python with a web dashboard. It works in six steps.
 
 CurveSafe ranks curves by their geometry and the speed drivers bring into them, so a curve can be flagged before its first fatal crash. It needs open maps and any phone; there are no ADAS units, radar or survey vehicles to buy. The demo district runs end to end in under 10 seconds once the map data is downloaded, and each curve comes out with a specific standard treatment that a road agency can cost.
 
-The tool also says how far to trust it. Every assumed number in the config carries its source and a verified or unverified flag, every output lists its limitations, and a density check reports whether the local map is detailed enough before anyone relies on the ranking.
+Every assumed number in the config carries its source and a verified or unverified flag, and every output lists its limitations. Before anyone relies on a ranking, a density check reports whether the local map is detailed enough to support it.
 
 We found no deployed Indian system, and no past CoERS or Smart India Hackathon winner, that computes curve safe speeds against approach speeds from open maps.
 
@@ -65,7 +65,7 @@ District Road Safety Committees and the State PWD would act on the ranked signag
 
 ### Harm
 
-Rural roads had 70.8% of India's road deaths in 2024, and over-speeding is linked to about 70% of crashes (hackathon brief). On Tamil Nadu state highways, the police blackspot list (RTI reply 2016, covering 2013–15) names 7 sites where the cause is a curve, two of them in the demo district.
+Beyond the national figures in section 2, the Tamil Nadu Police list of state-highway blackspots (RTI reply 2016, covering 2013 to 2015) names 7 sites where the cause is a curve. Two of them are in the demo district.
 
 ### Demo run
 
@@ -88,7 +88,7 @@ We compared the ranking with the 7 curve-caused sites in the Tamil Nadu Police l
 | Loose: tier ≥ 3 within 1 km | 5 of 5 | 89% |
 | Strict: tier 4, high/medium confidence, within 300 m | 0 of 5 | 8% |
 
-This neither supports nor contradicts the ranking. The list dates from 2013–15 and the sites may have been treated since, and geocoding a place name is uncertain by 0.5–2 km, which is wider than the strict radius. A real test needs the official MoRTH blackspot records with coordinates, which agencies hold.
+This neither supports nor contradicts the ranking. The list covers 2013 to 2015 and the sites may have been treated since. Geocoding a place name is also uncertain by 0.5 to 2 km, which is wider than the strict radius. A real test needs the official MoRTH blackspot records with coordinates, which agencies hold.
 
 ### Satellite spot check
 
@@ -98,11 +98,11 @@ We looked at the top-ranked curves on Esri World Imagery by eye. Several are rea
 
 Map detail is the main limit. In the demo district only 23% of detected curves have 4 or more mapped points, so most curves are low confidence, and CurveSafe reports this up front. The ranked list is meant as a screening list for a satellite or site check.
 
-All demo speeds are modelled because no GPS drive has been logged yet, and one drive would give one driver's speed rather than V85. The radius-accuracy test against curves hand-measured on satellite imagery is built but has not been run, so we report no detection or radius accuracy.
+All demo speeds are modelled because no GPS drive has been logged yet, and a single drive gives one driver's speed, while the model targets V85, the speed 85% of drivers stay under. The radius-accuracy test against curves hand-measured on satellite imagery is built but has not been run, so we report no detection or radius accuracy.
 
 The approach-speed model comes from plain-terrain two-lane highways. On ghat roads (tested on Kolli Hills) CurveSafe finds the hairpins correctly but overstates approach speeds.
 
-Four values are our own assumptions rather than taken from a standard: acceleration of 1.0 m/s², a junction exit speed of 20 km/h, a 15 m tight-corner cut-off and a 60 m curve-split distance. Superelevation is unknown, so the safe speed is a band from e = 0 to 0.07, and the ranking uses the generous end.
+Four values are our own assumptions, with no standard behind them yet: acceleration of 1.0 m/s², a junction exit speed of 20 km/h, a 15 m tight-corner cut-off and a 60 m curve-split distance. Superelevation is unknown, so the safe speed is a band from e = 0 to e = 0.07, and the ranking uses the upper end, which keeps the gaps conservative.
 
 ## 8. Feasibility
 
@@ -110,7 +110,7 @@ The District Road Safety Committee would deploy it, with the State PWD or Highwa
 
 It runs today on a laptop: Python 3.12, open-source libraries, 91 automated tests and a web dashboard. Code, data and setup steps are at https://github.com/Mramaran/curvesafe, and the demo district's dashboard is live at https://curvesafe.vercel.app.
 
-Rough cost:
+### Rough cost
 
 - Software and map data are free (open source code, OpenStreetMap).
 - Each district needs an analyst's time to run it, which takes seconds, and to check the top-ranked curves on satellite imagery before site visits. We estimate about a day for the top 50.
@@ -118,7 +118,7 @@ Rough cost:
 
 Any district or state with OpenStreetMap roads can run it by changing one line of the config, and the density check shows where the map is too sparse to trust.
 
-Next steps:
+### Next steps
 
 1. A one-day drive with a phone logger on the top-ranked corridor, to replace modelled speeds with measured ones.
 2. A satellite check of the top 50 curves, to get accuracy figures.

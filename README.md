@@ -46,6 +46,7 @@ The dashboard only reads `outputs/`; it never recomputes.
   results in `outputs/blackspot_check_*` (inconclusive; see the idea document).
 - Submission documents: [idea](submission/idea.md), [deck outline](submission/deck-outline.md),
   [video storyboard](submission/video-storyboard.md).
+- Pitch deck: [submission/deck/curvesafe-deck.html](submission/deck/curvesafe-deck.html) (open in a browser, arrow keys to navigate) and [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) for upload. Figures: `.venv/bin/python scripts/deck_figures.py submission/deck/img` (needs the `deck` extra).
 
 ## Method
 

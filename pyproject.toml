@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+deck = ["matplotlib>=3.8"]   # only for scripts/deck_figures.py
 
 [build-system]
 requires = ["setuptools>=69"]

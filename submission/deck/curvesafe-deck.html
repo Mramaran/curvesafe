@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CurveSafe — IIT Madras Road Safety Hackathon 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --color-ink: #1E2326;
+  --color-ink-soft: #4A4F55;
+  --color-paper: #F4F1EA;
+  --color-paper-2: #E9E4D8;
+  --color-step-dark: #2A3034;
+  --color-primary: #F2B705;   /* road-sign amber */
+  --color-red: #B23A48;       /* tier 4, chevrons */
+  --color-orange: #C2700F;    /* tier 3, delineators */
+  --color-blue: #2F5D8C;      /* blackspots */
+  --color-on-dark: #F4F1EA;
+  --color-on-dark-soft: #C9C4B8;
+  --typography-font-heading: 'Space Grotesk', Arial, sans-serif;
+  --typography-font-body: 'Inter', Arial, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; background: #101315; overflow: hidden; }
+body { font-family: var(--typography-font-body); color: var(--color-ink); }
+
+/* Fixed 1920x1080 stage, scaled to fit the window (letterboxed) */
+.slide-deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center center; }
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; padding: 128px 128px 160px; display: flex; flex-direction: column;
+         background: var(--color-paper); opacity: 0; visibility: hidden; transition: opacity 0.4s; overflow: hidden; }
+.slide.active { opacity: 1; visibility: visible; }
+.slide.dark { background: var(--color-ink); color: var(--color-on-dark); }
+.slide.sand { background: var(--color-paper-2); }
+.slide.accent { background: var(--color-primary); }
+
+h1, h2, h3 { font-family: var(--typography-font-heading); }
+h1 { font-size: 120px; font-weight: 700; line-height: 1.02; letter-spacing: -2px; }
+h2 { font-size: 72px; font-weight: 700; line-height: 1.08; letter-spacing: -1px; }
+h3 { font-size: 40px; font-weight: 600; line-height: 1.15; }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--color-red); margin-bottom: 24px; }
+.dark .eyebrow { color: var(--color-primary); }
+.accent .eyebrow { color: var(--color-ink); }
+.lead { font-size: 44px; line-height: 1.3; color: var(--color-ink-soft); margin-top: 40px; }
+.dark .lead { color: var(--color-on-dark-soft); }
+.body { font-size: 28px; line-height: 1.4; color: var(--color-ink-soft); }
+.small { font-size: 24px; line-height: 1.4; color: var(--color-ink-soft); }
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1480px; font-size: 24px; color: var(--color-ink-soft); }
+.dark .foot { color: var(--color-on-dark-soft); }
+.page { position: absolute; right: 128px; bottom: 64px; font-size: 24px; color: var(--color-ink-soft); }
+.dark .page { color: var(--color-on-dark-soft); }
+
+.row { display: flex; gap: 48px; }
+.grow { flex: 1; }
+.stat { display: flex; flex-direction: column; gap: 8px; }
+.stat .num { font-family: var(--typography-font-heading); font-size: 120px; font-weight: 700; line-height: 1; color: var(--color-red); }
+.stat .label { font-size: 32px; line-height: 1.3; color: var(--color-ink-soft); }
+
+.cards { display: flex; gap: 32px; margin-top: 56px; }
+.card { flex: 1; background: var(--color-paper-2); border-top: 8px solid var(--color-ink); padding: 36px 36px 40px; display: flex; flex-direction: column; gap: 16px; }
+.accent .card { background: var(--color-paper); }
+.card.red { border-top-color: var(--color-red); }
+.card.amber { border-top-color: var(--color-primary); }
+.card.blue { border-top-color: var(--color-blue); }
+.cards.big { margin-top: 88px; }
+.cards.big .card { padding: 48px 44px 56px; gap: 24px; }
+.cards.big h3 { font-size: 44px; }
+.cards.big .body { font-size: 32px; }
+
+table { width: 100%; margin-top: 48px; border-collapse: collapse; font-size: 28px; color: var(--color-ink); }
+th { text-align: left; font-weight: 600; padding: 18px 20px; border-bottom: 3px solid var(--color-ink); }
+td { padding: 18px 20px; border-bottom: 2px solid #D6CFBF; line-height: 1.3; vertical-align: top; }
+tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: none; }
+
+.step { flex: 1; background: var(--color-paper-2); padding: 28px 28px 32px; display: flex; flex-direction: column; gap: 12px; border-top: 8px solid var(--color-ink); }
+.step .k { font-family: var(--typography-font-heading); font-size: 24px; font-weight: 700; color: var(--color-red); letter-spacing: 2px; }
+.step .t { font-size: 30px; font-weight: 600; line-height: 1.25; }
+.step .d { font-size: 24px; line-height: 1.35; color: var(--color-ink-soft); }
+.dark .step { background: var(--color-step-dark); border-top-color: var(--color-primary); }
+.dark .step .k { color: var(--color-primary); }
+.dark .step .t { color: var(--color-on-dark); }
+.dark .step .d { color: var(--color-on-dark-soft); }
+
+.legend { display: flex; gap: 32px; font-size: 24px; color: var(--color-ink-soft); margin-top: 20px; }
+.sw-red { color: var(--color-red); font-weight: 600; }
+.sw-orange { color: var(--color-orange); font-weight: 600; }
+.sw-blue { color: var(--color-blue); font-weight: 600; }
+.kv { display: flex; justify-content: space-between; border-bottom: 2px solid #D6CFBF; padding: 14px 0; font-size: 30px; }
+.kv .k2 { color: var(--color-ink-soft); }
+.kv .v2 { font-weight: 600; }
+.verdict { background: var(--color-orange); color: var(--color-paper); font-size: 32px; font-weight: 600; padding: 20px 28px; margin-top: 28px; }
+
+/* Arrival animation */
+.slide.active .animate-stagger > * { animation: fadeUp 0.55s ease-out both; }
+.slide.active .animate-stagger > *:nth-child(2) { animation-delay: 0.1s; }
+.slide.active .animate-stagger > *:nth-child(3) { animation-delay: 0.2s; }
+.slide.active .animate-stagger > *:nth-child(4) { animation-delay: 0.3s; }
+.slide.active .animate-stagger > *:nth-child(5) { animation-delay: 0.4s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .slide.active .animate-stagger > * { animation: none; } }
+
+/* Navigation */
+.progress-bar { position: fixed; top: 0; left: 0; height: 4px; background: var(--color-primary); transition: width 0.3s; z-index: 1000; }
+.nav-controls { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; z-index: 1000; }
+.nav-btn { background: rgba(255,255,255,0.12); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+.nav-btn:hover { background: rgba(255,255,255,0.25); }
+.slide-counter { color: rgba(255,255,255,0.7); font-size: 14px; font-family: var(--typography-font-body); }
+
+/* Print / PDF: one 1920x1080 page per slide, no navigation */
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { width: 1920px; height: auto; overflow: visible; background: none; }
+  .slide-deck { position: static; transform: none !important; width: 1920px; height: auto; }
+  .slide { position: relative; opacity: 1; visibility: visible; transition: none; page-break-after: always; break-after: page; }
+  .slide .animate-stagger > * { animation: none !important; }
+  .progress-bar, .nav-controls { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="progress-bar" id="progressBar"></div>
+<div class="slide-deck" id="deck">
+
+<!-- 1 · Cover -->
+<div class="slide dark active">
+  <svg aria-label="Three amber curve-warning chevrons" viewBox="0 0 560 360" style="position:absolute; left:1232px; top:330px; width:560px; height:360px;">
+    <polyline points="40,40 160,180 40,320" fill="none" stroke="#F2B705" stroke-width="56"/>
+    <polyline points="220,40 340,180 220,320" fill="none" stroke="#F2B705" stroke-width="56" opacity="0.75"/>
+    <polyline points="400,40 520,180 400,320" fill="none" stroke="#F2B705" stroke-width="56" opacity="0.5"/>
+  </svg>
+  <p class="eyebrow">IIT Madras Road Safety Hackathon 2027 · Safer Speeds on Rural Roads and Highways</p>
+  <h1 style="width:1040px;">Find the deadly curves before anyone dies on them.</h1>
+  <p class="lead" style="width:1000px;">CurveSafe — open maps and a phone rank every rural curve by the speed drop it demands.</p>
+  <p class="foot">[Team name] · [Member names]</p>
+</div>
+
+<!-- 2 · The problem -->
+<div class="slide">
+  <p class="eyebrow">The problem</p>
+  <h2>A long straight, then a sharp bend.</h2>
+  <div class="row animate-stagger" style="margin-top:72px;">
+    <div class="stat grow"><p class="num">70.8%</p><p class="label">of India’s road deaths happen on rural roads</p></div>
+    <div class="stat grow"><p class="num">~70%</p><p class="label">of crashes are linked to over-speeding</p></div>
+    <div class="stat grow"><p class="num">3 years</p><p class="label">of crash records before a spot makes a blackspot list</p></div>
+  </div>
+  <p class="lead" style="margin-top:72px; width:1500px;">Drivers carry straight-road speed into a bend whose safe speed is half that. Today we find those bends only after they have killed.</p>
+  <p class="foot">Sources: hackathon brief (2024 figures); Tamil Nadu Police blackspot list, RTI reply 2016 (2013–15 data)</p>
+  <p class="page">2</p>
+</div>
+
+<!-- 3 · What exists -->
+<div class="slide sand">
+  <p class="eyebrow">What exists today</p>
+  <h2>Every current tool reacts, or needs hardware.</h2>
+  <table>
+    <tr><th style="width:27%;">System</th><th style="width:33%;">What it does</th><th style="width:40%;">What it misses</th></tr>
+    <tr><td>iRASTE (Nagpur, Telangana)</td><td>ADAS alerts on fleet buses</td><td>Paid hardware; only the corridors those fleets drive</td></tr>
+    <tr><td>Blackspot lists, iRAD / eDAR</td><td>Crash records and dashboards</td><td>Reactive: a site appears after people die there</td></tr>
+    <tr><td>Navigation curve alerts</td><td>Voice alerts at crash-prone zones</td><td>Built from past crashes; no safe speed per curve</td></tr>
+    <tr class="hl"><td>CurveSafe</td><td>Safe speed vs approach speed for every curve</td><td>Works before crashes, with open maps and any phone</td></tr>
+  </table>
+  <p class="foot">Sources: INAI / IIIT-Hyderabad iRASTE reports; MoRTH iRAD; MoRTH–IIT Madras–MapmyIndia MoU (2021)</p>
+  <p class="page">3</p>
+</div>
+
+<!-- 4 · How it works -->
+<div class="slide">
+  <p class="eyebrow">How it works</p>
+  <h2>Five steps from open map to work order.</h2>
+  <div class="row animate-stagger" style="gap:24px; margin-top:56px;">
+    <div class="step"><p class="k">1 · ROADS</p><p class="t">Main rural roads</p><p class="d">From OpenStreetMap, one district at a time</p></div>
+    <div class="step"><p class="k">2 · CURVES</p><p class="t">Find every bend, fit its radius</p><p class="d">Rated by how well the map draws it</p></div>
+    <div class="step"><p class="k">3 · SAFE SPEED</p><p class="t">IRC design equation</p><p class="d">One advisory speed per curve</p></div>
+    <div class="step"><p class="k">4 · APPROACH</p><p class="t">How fast vehicles arrive</p><p class="d">Phone GPS drives, or modelled from limits and the straight before it</p></div>
+    <div class="step"><p class="k">5 · TREATMENT</p><p class="t">Gap → sign tier</p><p class="d">Warning sign, advisory plate, delineators or chevrons</p></div>
+  </div>
+  <div class="cards" style="margin-top:40px;">
+    <div class="card amber"><h3>District work order</h3><p class="body">Ranked list of curves and treatments, downloadable as CSV.</p></div>
+    <div class="card amber"><h3>In-cab warning</h3><p class="body">“Curve ahead in 300 m — slow to 30 km/h”, from the same curve data.</p></div>
+  </div>
+  <p class="page">4</p>
+</div>
+
+<!-- 5 · Standards -->
+<div class="slide sand">
+  <p class="eyebrow">Built on standards, not guesses</p>
+  <h2>Every number has a source.</h2>
+  <table style="font-size:26px; margin-top:36px;">
+    <tr><th style="width:19%;">Step</th><th style="width:49%;">Method</th><th style="width:32%;">Source</th></tr>
+    <tr><td>Find curves</td><td>Split where direction changes ≥ 1.25°; keep bends ≥ 15°</td><td>Li et al. 2012 (TRR 2291); TTI 0-5439</td></tr>
+    <tr><td>Radius</td><td>Least-squares circle, with a map-confidence rating</td><td>Bíl et al. 2018 (PLoS ONE)</td></tr>
+    <tr><td>Safe speed</td><td>V = √(127·R·(e+f)), f = 0.15, e = 0 to 0.07</td><td>IRC:73, IRC:38</td></tr>
+    <tr><td>Legal limits</td><td>Car 70, bus 60 km/h on other roads</td><td>MoRTH S.O. 1522(E), 2018</td></tr>
+    <tr><td>Approach speed</td><td>V85 = 78.5 − 215.19/√R; capped at √(v₀² + 2aL)</td><td>Tottadi &amp; Mehar 2024; kinematics</td></tr>
+    <tr><td>Treatment</td><td>Gap 8 / 16 / 24 / 32 km/h → sign / plate / delineators / chevrons</td><td>MUTCD 11th ed., Table 2C-4</td></tr>
+  </table>
+  <p class="foot">CurveSafe assumptions, marked unverified in config: acceleration 1.0 m/s², junction exit 20 km/h, tight corner below 15 m, curve split at 60 m</p>
+  <p class="page">5</p>
+</div>
+
+<!-- 6 · Demo -->
+<div class="slide">
+  <div class="row" style="gap:64px; align-items:flex-start;">
+    <img src="img/district_map.png" alt="Map of Mayiladuthurai district’s main rural roads in grey, with tier 3 curves in orange, tier 4 curves in red, and two blue diamonds marking police-listed curve blackspots" style="width:640px; height:785px; object-fit:contain;">
+    <div class="grow" style="display:flex; flex-direction:column;">
+      <p class="eyebrow">Demo · Mayiladuthurai district, Tamil Nadu</p>
+      <h2>One district, ranked in seconds.</h2>
+      <p class="body" style="margin-top:24px;"><b style="color:var(--color-ink);">2,176 curves</b> on 2,605 main-road segments · <b style="color:var(--color-ink);">102 tight corners</b> sent for site review</p>
+      <p class="small" style="margin-top:28px; font-weight:600; color:var(--color-ink);">Well-mapped curves by treatment (high/medium confidence, 493 curves)</p>
+      <div style="position:relative; width:880px; height:330px; margin-top:8px;"><canvas id="tierChart" aria-label="Bar chart of well-mapped curves by treatment: none 255, warning sign 64, advisory plate 51, delineators 51, chevrons 72"></canvas></div>
+      <div class="legend"><span class="sw-red">■ Chevrons</span><span class="sw-orange">■ Delineators</span><span class="sw-blue">◆ Police-listed curve blackspot</span></div>
+      <p class="small" style="margin-top:12px;">OpenStreetMap data of 11 Dec 2026 · main rural roads · speeds modelled</p>
+    </div>
+  </div>
+  <p class="page">6</p>
+</div>
+
+<!-- 7 · One curve -->
+<div class="slide sand">
+  <div class="row" style="gap:64px; align-items:flex-start;">
+    <img src="img/overlay_C0407.png" alt="Satellite image of a secondary road running beside a canal and turning north; the curve CurveSafe found is drawn in yellow and the OpenStreetMap road as a dashed white line" style="width:760px; height:775px; object-fit:contain;">
+    <div class="grow" style="display:flex; flex-direction:column;">
+      <p class="eyebrow">One curve, end to end</p>
+      <h2>A canal-side bend on a secondary road.</h2>
+      <div style="margin-top:36px;">
+        <div class="kv"><span class="k2">Radius (high confidence)</span><span class="v2">55 m, turns 69°</span></div>
+        <div class="kv"><span class="k2">Straight before / after</span><span class="v2">189 m / 324 m</span></div>
+        <div class="kv"><span class="k2">IRC safe speed</span><span class="v2">32–39 km/h</span></div>
+        <div class="kv"><span class="k2">Approach speed (modelled)</span><span class="v2">70 km/h</span></div>
+      </div>
+      <p class="verdict">Gap 30 km/h → Tier 3: add delineators</p>
+      <p class="small" style="margin-top:24px;">Yellow: curve found by CurveSafe · dashed: OSM road · Imagery: Esri World Imagery · curve C0407, 11.219° N, 79.661° E</p>
+    </div>
+  </div>
+  <p class="page">7</p>
+</div>
+
+<!-- 8 · Honest results -->
+<div class="slide">
+  <p class="eyebrow">Honest results</p>
+  <h2>What we have shown, and what we have not.</h2>
+  <div class="cards big animate-stagger">
+    <div class="card red"><h3>Map data is the limit</h3><p class="body">Only 23% of curves in the demo district are drawn with 4 or more points. CurveSafe says so up front: the ranking is a screening list for a satellite or site check.</p></div>
+    <div class="card blue"><h3>Blackspot check: inconclusive</h3><p class="body">5 of 7 police-listed curve blackspots could be located. Loose rule: 5 of 5 hit, vs 89% by chance. Strict rule: 0 of 5, vs 8%. A 2013–15 list placed by name (±0.5–2 km) can’t settle it.</p></div>
+    <div class="card amber"><h3>Not yet measured</h3><p class="body">No logged drive yet, so all speeds are modelled. No hand-measured accuracy test yet. The speed model fits plain roads, not ghat roads.</p></div>
+  </div>
+  <p class="foot">Full method, limitations and code: project README and outputs/metrics.md</p>
+  <p class="page">8</p>
+</div>
+
+<!-- 9 · Deployment -->
+<div class="slide accent">
+  <p class="eyebrow">Deployment</p>
+  <h2>Who uses it, and what it costs.</h2>
+  <div class="cards big animate-stagger">
+    <div class="card"><h3>District Road Safety Committee · PWD</h3><p class="body">A ranked work order of curves and treatments for their own roads, as a CSV they can cost by tier.</p></div>
+    <div class="card"><h3>State bus fleets (STUs)</h3><p class="body">An in-cab “curve ahead, slow to X” warning. Their GPS logs turn modelled speeds into measured ones.</p></div>
+    <div class="card"><h3>Cost</h3><p class="body">Open map data, open-source code and a laptop. No hardware to buy for each district.</p></div>
+  </div>
+  <p class="page">9</p>
+</div>
+
+<!-- 10 · Next -->
+<div class="slide dark">
+  <p class="eyebrow">Next 30 days</p>
+  <h2>From screening list to verified pilot.</h2>
+  <div class="row animate-stagger" style="gap:24px; margin-top:96px;">
+    <div class="step"><p class="k">1</p><p class="t">One corridor drive</p><p class="d">Phone GPS logs give measured approach speeds</p></div>
+    <div class="step"><p class="k">2</p><p class="t">50-curve accuracy test</p><p class="d">Radius checked against satellite imagery</p></div>
+    <div class="step"><p class="k">3</p><p class="t">Official blackspot data</p><p class="d">MoRTH records with coordinates for real validation</p></div>
+    <div class="step"><p class="k">4</p><p class="t">District pilot</p><p class="d">Signs on the top curves, crashes tracked over time</p></div>
+  </div>
+  <p class="lead" style="margin-top:120px; font-size:56px; color:var(--color-on-dark);">Open data, open source, ready for a district pilot.</p>
+  <p class="foot">[GitHub link] · [Team name] · [Contact email]</p>
+</div>
+
+</div><!-- /.slide-deck -->
+
+<div class="nav-controls">
+  <button class="nav-btn" onclick="prevSlide()" aria-label="Previous slide">←</button>
+  <span class="slide-counter"><span id="current">1</span> / <span id="total">10</span></span>
+  <button class="nav-btn" onclick="nextSlide()" aria-label="Next slide">→</button>
+</div>
+
+<script>
+  const deck = document.getElementById('deck');
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 1;
+  document.getElementById('total').textContent = total;
+
+  function fit() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    deck.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function showSlide(n) {
+    current = Math.max(1, Math.min(total, n));
+    slides.forEach((el, i) => el.classList.toggle('active', i === current - 1));
+    document.getElementById('current').textContent = current;
+    document.getElementById('progressBar').style.width = (current / total * 100) + '%';
+    history.replaceState(null, '', '#' + current);
+  }
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+    if (e.key === 'Home') showSlide(1);
+    if (e.key === 'End') showSlide(total);
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.nav-controls')) nextSlide(); });
+  window.addEventListener('resize', fit);
+  fit();
+  showSlide(parseInt(location.hash.slice(1), 10) || 1);
+
+  // Well-mapped curves by treatment tier (outputs/ranking.csv, Mayiladuthurai, high/medium confidence, tight corners excluded)
+  if (window.Chart) {
+    new Chart(document.getElementById('tierChart'), {
+      type: 'bar',
+      data: {
+        labels: ['None', 'Warning sign', 'Advisory plate', 'Delineators', 'Chevrons'],
+        datasets: [{ data: [255, 64, 51, 51, 72],
+          backgroundColor: ['#B9B4A8', '#E6C25A', '#E0A23A', '#C2700F', '#B23A48'], borderWidth: 0 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        layout: { padding: { top: 36 } },
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#1E2326', font: { size: 24, family: 'Inter, Arial, sans-serif' } } },
+          y: { grid: { color: 'rgba(30,35,38,0.1)' }, ticks: { color: '#4A4F55', font: { size: 22, family: 'Inter, Arial, sans-serif' } } }
+        }
+      },
+      plugins: [{ id: 'labels', afterDatasetsDraw(c) {
+        const ctx = c.ctx; ctx.save(); ctx.font = '600 26px Inter, Arial'; ctx.fillStyle = '#1E2326'; ctx.textAlign = 'center';
+        c.getDatasetMeta(0).data.forEach((bar, i) => ctx.fillText(c.data.datasets[0].data[i], bar.x, bar.y - 10));
+        ctx.restore(); } }]
+    });
+  }
+</script>
+</body>
+</html>

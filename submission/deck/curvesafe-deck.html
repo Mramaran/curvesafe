@@ -206,7 +206,7 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
   <p class="eyebrow">Live demo · Mayiladuthurai district, Tamil Nadu</p>
   <h2>One district, ranked in seconds.</h2>
   <div class="row" style="gap:48px; margin-top:40px; align-items:flex-start;">
-    <img class="shot" src="img/dash_district.jpg" alt="Screenshot of the CurveSafe dashboard Map tab: satellite view of Mayiladuthurai district with every flagged curve coloured by treatment tier, the tier slider and the Go to curve box" style="width:1150px; height:607px;">
+    <img class="shot" src="img/dash_district.jpg" alt="Screenshot of the CurveSafe web dashboard: KPI cards (2,176 curves, 72 need chevrons, 51 need delineators, 102 tight corners, 0 measured passes, map detail check FAIL) above a satellite map of Mayiladuthurai district with curves coloured by treatment tier, tier filter chips and a Go to curve panel" style="width:1150px; height:607px;">
     <div class="grow animate-stagger" style="display:flex; flex-direction:column; gap:30px;">
       <div class="stat"><p class="num" style="font-size:64px; color:var(--color-ink);">2,176</p><p class="label" style="font-size:26px;">curves on 2,605 main-road segments</p></div>
       <div class="stat"><p class="num" style="font-size:64px;">72</p><p class="label" style="font-size:26px;">well-mapped curves need chevrons</p></div>
@@ -223,17 +223,17 @@ tr.hl td { background: var(--color-primary); font-weight: 600; border-bottom: no
   <p class="eyebrow">Live demo · Go to curve C0407</p>
   <h2>A canal-side bend on a secondary road.</h2>
   <div class="row" style="gap:48px; margin-top:40px; align-items:flex-start;">
-    <img class="shot" src="img/dash_curve.jpg" alt="Screenshot of the CurveSafe dashboard zoomed to curve C0407: satellite view of a road beside a canal turning north, the curve highlighted, a popup with its treatment and speeds, and a figures row reading radius 55, safe speed 32 to 39, approach 70, speed drop 30, tier 3" style="width:1004px; height:607px;">
+    <img class="shot" src="img/dash_curve.jpg" alt="Screenshot of the CurveSafe web dashboard opened on curve C0407: satellite view of a road beside a canal turning north with the curve highlighted, and a curve card showing tier 3 delineators, a safe-speed gauge of 32 to 39 against 70 km/h, a 30 km/h speed drop, 55 m radius and straights of 189 and 324 m" style="width:1004px; height:607px;">
     <div class="grow" style="display:flex; flex-direction:column;">
       <div class="kv"><span class="k2">Radius (high confidence)</span><span class="v2">55 m, turns 69°</span></div>
       <div class="kv"><span class="k2">Straight before / after</span><span class="v2">189 m / 324 m</span></div>
       <div class="kv"><span class="k2">IRC safe speed</span><span class="v2">32–39 km/h</span></div>
       <div class="kv"><span class="k2">Approach (modelled)</span><span class="v2">70 km/h</span></div>
       <p class="verdict">Gap 30 km/h → delineators</p>
-      <p class="small" style="margin-top:20px;">Typing “C0407” in the dashboard’s Go to curve box zooms to the bend, highlights it and shows its numbers.</p>
+      <p class="small" style="margin-top:20px;">Typing “C0407” in the dashboard’s Go to curve box flies the map to the bend, highlights it and opens its curve card.</p>
     </div>
   </div>
-  <p class="foot">Screenshot of the running dashboard (localhost:8501/?curve=C0407) · 11.219° N, 79.661° E · imagery: Esri World Imagery</p>
+  <p class="foot">Running dashboard (localhost:8600/dashboard/?curve=C0407) · 11.219° N, 79.661° E · imagery: Esri</p>
   <p class="page">7</p>
 </div>
 

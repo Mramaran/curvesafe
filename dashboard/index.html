@@ -208,11 +208,30 @@ const state = { tiers: new Set([2, 3, 4]), wellMapped: true, selected: null };
 const fmt = (v, d = 0) => (v === null || v === undefined || !isFinite(v)) ? '–' : Number(v).toFixed(d);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-const map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true });
+// Esri World Imagery has real tiles over the demo district up to z18; z19 returns its
+// "Map data not yet available" placeholder (checked 12 Dec 2026), so the map stops at 18.
+const MAX_ZOOM = 18;
+const FIT_PAD = [20, 20];
+const map = L.map('map', { preferCanvas: true, zoomControl: false, attributionControl: true,
+  maxZoom: MAX_ZOOM, maxBoundsViscosity: 1.0 });
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  { maxZoom: 19, attribution: 'Imagery © Esri · Roads © OpenStreetMap contributors' }).addTo(map);
-const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+  { maxZoom: MAX_ZOOM, attribution: 'Imagery © Esri · Roads © OpenStreetMap contributors' }).addTo(map);
+const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: MAX_ZOOM, attribution: '© OpenStreetMap contributors' });
+const HomeControl = L.Control.extend({
+  options: { position: 'bottomright' },
+  onAdd() {
+    const box = L.DomUtil.create('div', 'leaflet-bar');
+    const a = L.DomUtil.create('a', 'home-btn', box);
+    a.href = '#'; a.title = 'Show the whole district'; a.setAttribute('role', 'button');
+    a.setAttribute('aria-label', 'Show the whole district');
+    a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    L.DomEvent.disableClickPropagation(box);
+    L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); if (districtBounds) map.flyToBounds(districtBounds, { padding: FIT_PAD, duration: 0.8 }); });
+    return box;
+  },
+});
+new HomeControl().addTo(map);
 let curves = [], layer, halo, byId = new Map();
 
 // Leaflet caches the container size at creation. If the page lays out or resizes after that,
@@ -226,10 +245,16 @@ function fitDistrict() {
     if (!map._loaded) map.setView(districtBounds.getCenter(), 10);  // a sane view until the box has a real size
     return;
   }
-  map.fitBounds(districtBounds, { padding: [20, 20] });
+  map.fitBounds(districtBounds, { padding: FIT_PAD });
+  lockToDistrict();
   fitted = true;
 }
-const refit = () => { map.invalidateSize(); if (!fitted) fitDistrict(); };
+// The fitted district view is the widest view: no zooming out past it, no panning far away.
+function lockToDistrict() {
+  map.setMinZoom(Math.min(map.getBoundsZoom(districtBounds, false, L.point(FIT_PAD).multiplyBy(2)), MAX_ZOOM));
+  map.setMaxBounds(districtBounds.pad(0.3));
+}
+const refit = () => { map.invalidateSize(); if (!fitted) fitDistrict(); else lockToDistrict(); };
 new ResizeObserver(refit).observe(document.getElementById('map'));
 window.addEventListener('resize', refit);
 window.addEventListener('load', refit);

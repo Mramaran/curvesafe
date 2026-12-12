@@ -8,3 +8,5 @@ brag-output/
 cache/
 *.log
 curvesafe-submission.zip
+.vercel
+.env*

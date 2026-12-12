@@ -215,6 +215,26 @@ const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Wo
 const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
 let curves = [], layer, halo, byId = new Map();
 
+// Leaflet caches the container size at creation. If the page lays out or resizes after that,
+// fitBounds works on a stale (often zero) size and lands at max zoom in the wrong place.
+let districtBounds = null, fitted = false;
+function fitDistrict() {
+  if (!districtBounds) return;
+  map.invalidateSize();
+  const s = map.getSize();
+  if (s.x < 50 || s.y < 50) {
+    if (!map._loaded) map.setView(districtBounds.getCenter(), 10);  // a sane view until the box has a real size
+    return;
+  }
+  map.fitBounds(districtBounds, { padding: [20, 20] });
+  fitted = true;
+}
+const refit = () => { map.invalidateSize(); if (!fitted) fitDistrict(); };
+new ResizeObserver(refit).observe(document.getElementById('map'));
+window.addEventListener('resize', refit);
+window.addEventListener('load', refit);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refit(); });
+
 function isTight(p) { return p.tight_corner === true || p.tight_corner === 'True'; }
 function treatment(p) { return isTight(p) ? 'Tight corner — site review' : (TIER[p.tier]?.name ?? '–'); }
 function visible(p) { return !isTight(p) && state.tiers.has(p.tier) && (!state.wellMapped || p.confidence !== 'low'); }
@@ -361,7 +381,8 @@ async function main() {
     .map(p => `<option value="${esc(p.curve_id)}">${esc(treatment(p))} · R ${fmt(p.radius_m)} m</option>`).join('');
   buildChips();
   draw();
-  map.fitBounds(L.geoJSON(gj).getBounds(), { padding: [20, 20] });
+  districtBounds = L.geoJSON(gj).getBounds();
+  fitDistrict();
   const want = new URLSearchParams(location.search).get('curve');
   if (want && byId.has(want)) setTimeout(() => select(want), 400);
 }

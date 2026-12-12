@@ -4,6 +4,7 @@ CurveSafe finds the rural curves where vehicles arrive faster than the curve all
 
 - Team: Ember Syndicate (Thirumaran S L, Agila T, Bharathy K, Nirmal Raj S)
 - Stage: working proof of concept, run on a real district
+- Live dashboard: https://curvesafe.vercel.app
 - Code: https://github.com/Mramaran/curvesafe
 - Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing
 
@@ -107,7 +108,7 @@ Four values are our own assumptions rather than taken from a standard: accelerat
 
 The District Road Safety Committee would deploy it, with the State PWD or Highways Department, which already own curve signage on these roads. State bus fleets are the second user, for the in-cab warning and for logged drives.
 
-It runs today on a laptop: Python 3.12, open-source libraries, 91 automated tests and a web dashboard. Code, data and setup steps are at https://github.com/Mramaran/curvesafe.
+It runs today on a laptop: Python 3.12, open-source libraries, 91 automated tests and a web dashboard. Code, data and setup steps are at https://github.com/Mramaran/curvesafe, and the demo district's dashboard is live at https://curvesafe.vercel.app.
 
 Rough cost:
 

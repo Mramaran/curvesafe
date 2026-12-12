@@ -4,7 +4,7 @@
 
 Team Ember Syndicate · IIT Madras Road Safety Innovation Challenge & Hackathon 2027 · Working proof of concept
 
-Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing · Pitch deck: [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf)
+Live dashboard: https://curvesafe.vercel.app · Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing · Pitch deck: [curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf)
 
 ## 1. Theme and problem
 
@@ -124,7 +124,7 @@ Web dashboard (for demos): serve the project root and open the page:
 .venv/bin/python -m http.server 8600
 ```
 
-Then open http://localhost:8600/dashboard/ (add `?curve=C0407` to open on a curve). It shows the district KPIs, the map-detail check, a satellite map coloured by treatment tier, curve details with a safe-speed gauge, and the work order with CSV export.
+Then open http://localhost:8600/dashboard/ (add `?curve=C0407` to open on a curve). The same page with the demo outputs is hosted at https://curvesafe.vercel.app, for example https://curvesafe.vercel.app/dashboard/?curve=C0407. It shows the district KPIs, the map-detail check, a satellite map coloured by treatment tier, curve details with a safe-speed gauge, and the work order with CSV export.
 
 Streamlit dashboard (includes drive replay):
 
@@ -190,6 +190,7 @@ Chevrons reduced dark-condition crashes on curves by 24.5% in a US federal evalu
 
 ## 7. Demo and pitch links
 
+- Live dashboard (demo district, no install): https://curvesafe.vercel.app
 - Demo video (1:40): https://drive.google.com/file/d/1zmntkpZeFQ64j66Q6fz2oDWBxS-dIHye/view?usp=sharing
 - Pitch deck: [submission/deck/curvesafe-deck.pdf](submission/deck/curvesafe-deck.pdf) (HTML version: [curvesafe-deck.html](submission/deck/curvesafe-deck.html), arrow keys to navigate)
 - Idea submission: [submission/curvesafe-idea.pdf](submission/curvesafe-idea.pdf) (source: [idea.md](submission/idea.md))
